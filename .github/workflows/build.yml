@@ -33,9 +33,12 @@ jobs:
 
       - name: Install Android SDK packages
         run: |
+          # Preinstalled cmdline-tools (12.0) can't see newly released platforms — self-update first.
+          OLD="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$OLD" --licenses > /dev/null 2>&1 || true
+          "$OLD" "cmdline-tools;latest" > /dev/null
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+          "$SDKMANAGER" "platforms;android-37" "build-tools;36.0.0" > /dev/null
 
       - name: Build + unit tests
         run: ./gradlew assembleDebug testDebugUnitTest --stacktrace --no-daemon
