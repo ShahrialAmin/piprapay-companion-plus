@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.piprapay.companionplus"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.piprapay.companionplus"
