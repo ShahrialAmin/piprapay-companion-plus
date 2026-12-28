@@ -1,5 +1,6 @@
 package com.piprapay.companionplus.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,6 +11,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -20,8 +23,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.piprapay.companionplus.PairUi
 
@@ -29,6 +36,8 @@ import com.piprapay.companionplus.PairUi
 fun PairScreen(pairUi: PairUi, onPair: (String, String) -> Unit, modifier: Modifier = Modifier) {
     var url by rememberSaveable { mutableStateOf("") }
     var otp by rememberSaveable { mutableStateOf("") }
+    var otpVisible by rememberSaveable { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
 
     Column(
         modifier = modifier
@@ -62,22 +71,38 @@ fun PairScreen(pairUi: PairUi, onPair: (String, String) -> Unit, modifier: Modif
             label = { Text("One-Time Password") },
             singleLine = true,
             enabled = !pairUi.busy,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            visualTransformation = if (otpVisible) VisualTransformation.None else PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, keyboardType = KeyboardType.Password),
+            trailingIcon = {
+                IconButton(onClick = { otpVisible = !otpVisible }) {
+                    Icon(
+                        imageVector = if (otpVisible) EyeOffIcon else EyeIcon,
+                        contentDescription = if (otpVisible) "Hide password" else "Show password",
+                    )
+                }
+            },
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(16.dp))
 
-        if (pairUi.busy) {
+        AnimatedVisibility(visible = pairUi.busy) {
             LinearProgressIndicator(Modifier.fillMaxWidth())
-            Spacer(Modifier.height(12.dp))
         }
-        pairUi.error?.let {
-            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.height(12.dp))
+        AnimatedVisibility(visible = pairUi.error != null) {
+            Text(
+                pairUi.error.orEmpty(),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(top = 12.dp)
+            )
         }
+        Spacer(Modifier.height(16.dp))
 
         Button(
-            onClick = { onPair(url, otp) },
+            onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                onPair(url, otp)
+            },
             enabled = !pairUi.busy && url.isNotBlank() && otp.isNotBlank(),
             modifier = Modifier.fillMaxWidth()
         ) {

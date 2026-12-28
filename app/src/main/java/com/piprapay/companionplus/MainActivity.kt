@@ -16,11 +16,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.piprapay.companionplus.ui.HomeScreen
 import com.piprapay.companionplus.ui.PairScreen
+import com.piprapay.companionplus.ui.theme.PipraPayTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { AppRoot() } }
+        setContent { PipraPayTheme { AppRoot() } }
     }
 }
 
