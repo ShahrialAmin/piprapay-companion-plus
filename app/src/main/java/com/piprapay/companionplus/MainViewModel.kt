@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.piprapay.companionplus.data.AppStore
 import com.piprapay.companionplus.data.KeystoreKeyProvider
 import com.piprapay.companionplus.data.PipraPayApi
+import com.piprapay.companionplus.data.appDataStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

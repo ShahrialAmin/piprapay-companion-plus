@@ -17,7 +17,8 @@ class AesGcmCipher(private val keyProvider: () -> SecretKey) {
 
     fun encrypt(plain: ByteArray): ByteArray {
         val key = keyProvider()
-        val cipher = Cipher.getInstance(TRANSFORMATION, key.provider)
+        // No explicit provider: JCA routes to the key's own provider (Google keystore sample pattern).
+        val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, key)
         val ct = cipher.doFinal(plain)
         return cipher.iv + ct
@@ -28,7 +29,7 @@ class AesGcmCipher(private val keyProvider: () -> SecretKey) {
         val key = keyProvider()
         val iv = blob.copyOfRange(0, GCM_IV_LENGTH)
         val ct = blob.copyOfRange(GCM_IV_LENGTH, blob.size)
-        val cipher = Cipher.getInstance(TRANSFORMATION, key.provider)
+        val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
         return cipher.doFinal(ct)
     }
