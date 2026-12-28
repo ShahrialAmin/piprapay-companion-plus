@@ -49,11 +49,9 @@ class BulkResponseTest {
     }
 
     @Test
-    fun `duplicate transaction detected`() {
+    fun `duplicate transaction maps to synced (server already holds the payment)`() {
         val body = """{"status": "false", "title": "Duplicate Transaction", "message": "The provided Transaction ID already exists in our system."}"""
-        val outcome = PipraPayApi.parseBulkResponse(body)
-        assertTrue(outcome is BulkOutcome.Rejected)
-        assertFalse((outcome as BulkOutcome.Rejected).authFailure)
+        assertEquals(BulkOutcome.Duplicate, PipraPayApi.parseBulkResponse(body))
     }
 
     @Test
