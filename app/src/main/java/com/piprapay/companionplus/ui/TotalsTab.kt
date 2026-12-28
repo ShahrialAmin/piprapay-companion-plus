@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.piprapay.companionplus.MainViewModel
 import com.piprapay.companionplus.data.QueuedSms
+import com.piprapay.companionplus.ui.icons.Iconsax
 import com.piprapay.companionplus.ui.theme.Green
 import com.piprapay.companionplus.ui.theme.HairlineColor
 import com.piprapay.companionplus.ui.theme.Ink
@@ -87,14 +88,23 @@ fun TotalsTab(viewModel: MainViewModel, modifier: Modifier = Modifier) {
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(sender, style = MaterialTheme.typography.titleSmall, color = Ink)
-                    Text(
-                        buildString {
-                            append("${totals.count} payments")
-                            totals.lastAt?.let { append(" · last ${dayFormat.format(Date(it))}") }
-                        },
-                        fontSize = 11.5.sp,
-                        color = InkMuted,
-                    )
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        androidx.compose.material3.Icon(
+                            imageVector = Iconsax.Clock,
+                            contentDescription = null,
+                            tint = InkMuted,
+                            modifier = Modifier.size(12.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            buildString {
+                                append("${totals.count} payments")
+                                totals.lastAt?.let { append(" · last ${dayFormat.format(Date(it))}") }
+                            },
+                            fontSize = 11.5.sp,
+                            color = InkMuted,
+                        )
+                    }
                 }
                 Text(
                     "৳%,.2f".format(totals.sum),

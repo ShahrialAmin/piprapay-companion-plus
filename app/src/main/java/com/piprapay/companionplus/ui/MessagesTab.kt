@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.piprapay.companionplus.MainViewModel
 import com.piprapay.companionplus.data.QueuedSms
+import com.piprapay.companionplus.ui.icons.Iconsax
 import com.piprapay.companionplus.ui.components.MetaLabel
 import com.piprapay.companionplus.ui.components.MoneyAmount
 import com.piprapay.companionplus.ui.components.StatusDot
@@ -188,6 +189,13 @@ fun MessagesTab(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Spacer(Modifier.height(56.dp))
+                androidx.compose.material3.Icon(
+                    imageVector = Iconsax.MessageText,
+                    contentDescription = null,
+                    tint = InkMuted,
+                    modifier = Modifier.size(34.dp),
+                )
+                Spacer(Modifier.height(10.dp))
                 Text(
                     if (messages.isEmpty()) "No payments yet" else "Nothing here",
                     style = MaterialTheme.typography.titleMedium,
