@@ -26,6 +26,8 @@ sealed interface BulkOutcome {
     data class Rejected(val message: String, val authFailure: Boolean) : BulkOutcome
 }
 
+data class AdminInfo(val fullname: String, val email: String)
+
 /**
  * Speaks the PipraPay companion protocol: form POSTs to the server ROOT
  * (pp-adapter.php reads $_POST['action-companion'] before any admin path).
@@ -83,20 +85,15 @@ class PipraPayApi {
             execute(baseUrl, form) { parseBulkResponse(it) }
         }
 
-    /** action-companion=account-information — heartbeat liveness call; response body unused. */
-    suspend fun accountInformation(baseUrl: String, token: String) {
+    /** action-companion=account-information — heartbeat + admin identity. */
+    suspend fun accountInformation(baseUrl: String, token: String): AdminInfo =
         withContext(Dispatchers.IO) {
             val form = FormBody.Builder()
                 .add("action-companion", "account-information")
                 .add("token", token)
                 .build()
-            client.newCall(
-                Request.Builder().url(baseUrl).post(form).header("User-Agent", USER_AGENT).build()
-            ).execute().use { response ->
-                if (!response.isSuccessful) throw PairException("HTTP ${response.code}")
-            }
+            execute(baseUrl, form) { parseAccountInfo(it) }
         }
-    }
 
     private fun <T> execute(baseUrl: String, form: FormBody, parse: (String) -> T): T {
         val response = client.newCall(
@@ -149,6 +146,15 @@ class PipraPayApi {
             return BulkOutcome.Rejected(
                 message = message,
                 authFailure = title.contains("Authentication", ignoreCase = true),
+            )
+        }
+
+        fun parseAccountInfo(body: String): AdminInfo {
+            val obj = asObject(body)
+            if (obj.primitive("status") != "true") throw PairException(serverMessage(obj))
+            return AdminInfo(
+                fullname = obj.primitive("fullname").orEmpty(),
+                email = obj.primitive("email").orEmpty(),
             )
         }
 

@@ -1,0 +1,120 @@
+package com.piprapay.companionplus.sync
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.IBinder
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import com.piprapay.companionplus.R
+import com.piprapay.companionplus.data.AppGraph
+import com.piprapay.companionplus.data.SmsIngest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+/**
+ * Persistent dataSync foreground service (targetSdk 34: no 6-hour cap, and
+ * BOOT_COMPLETED start is allowed). Keeps the process alive so the inbox
+ * observer and SMS receiver are never evicted, and tightens the server
+ * liveness cadence to 5 minutes (inside the 6-minute Connected window).
+ */
+class SyncService : Service() {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    override fun onCreate() {
+        super.onCreate()
+        ensureChannel()
+        startInForeground("Connecting…")
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        scope.launch {
+            while (isActive) {
+                tick()
+                delay(5 * 60_000L)
+            }
+        }
+        return START_STICKY
+    }
+
+    private suspend fun tick() {
+        val store = AppGraph.store
+        val url = store.serverUrl() ?: run { stopSelf(); return }
+        val token = store.token() ?: run { stopSelf(); return }
+        try {
+            val admin = AppGraph.api.accountInformation(url, token)
+            store.saveAdmin(admin.fullname, admin.email)
+        } catch (_: Exception) { /* liveness is best-effort; WorkManager covers retries */ }
+        SmsIngest.enqueueUpload(this)
+        updateNotification()
+    }
+
+    private fun updateNotification() {
+        val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        manager.notify(NOTIFICATION_ID, buildNotification("Payment sync active"))
+    }
+
+    private fun startInForeground(text: String) {
+        ServiceCompat.startForeground(
+            this,
+            NOTIFICATION_ID,
+            buildNotification(text),
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+        )
+    }
+
+    private fun buildNotification(text: String): Notification =
+        NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("PipraPay Companion+")
+            .setContentText(text)
+            .setOngoing(true)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .build()
+
+    private fun ensureChannel() {
+        val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        if (manager.getNotificationChannel(CHANNEL_ID) == null) {
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, "Payment sync", NotificationManager.IMPORTANCE_LOW)
+            )
+        }
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    companion object {
+        private const val CHANNEL_ID = "payment_sync"
+        private const val NOTIFICATION_ID = 42
+        const val ACTION_STOP = "com.piprapay.companionplus.STOP_SYNC"
+
+        fun start(context: Context) {
+            context.startForegroundService(Intent(context, SyncService::class.java))
+        }
+
+        fun stop(context: Context) {
+            context.startService(
+                Intent(context, SyncService::class.java).setAction(ACTION_STOP)
+            )
+        }
+    }
+}

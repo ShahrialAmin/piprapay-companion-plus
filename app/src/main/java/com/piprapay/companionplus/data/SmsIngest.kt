@@ -18,6 +18,10 @@ object SmsIngest {
     suspend fun store(context: Context, sender: String, message: String, timestamp: Long, simSlot: String) {
         if (message.isBlank()) return
         val graph = AppGraph
+        val whitelist = graph.store.whitelist() ?: return  // not paired yet
+        val key = SenderAlias.normalize(sender, whitelist)
+        val enabled = graph.store.enabledSenders()
+        if (enabled != null && key !in enabled) return  // user disabled this sender
         val hash = MessageDigest.getInstance("SHA-256")
             .digest("$sender|$message|$timestamp".encodeToByteArray())
             .joinToString("") { "%02x".format(it) }

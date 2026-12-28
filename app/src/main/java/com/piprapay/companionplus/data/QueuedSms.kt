@@ -9,6 +9,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "sms_queue", indices = [Index(value = ["contentHash"], unique = true)])
 data class QueuedSms(
@@ -36,6 +37,9 @@ interface SmsDao {
 
     @Query("SELECT * FROM sms_queue WHERE status = 'pending' ORDER BY id ASC LIMIT 1")
     suspend fun nextPending(): QueuedSms?
+
+    @Query("SELECT * FROM sms_queue ORDER BY id DESC LIMIT 100")
+    fun observeRecent(): Flow<List<QueuedSms>>
 
     @Query("UPDATE sms_queue SET status = 'synced' WHERE id = :id")
     suspend fun markSynced(id: Long)

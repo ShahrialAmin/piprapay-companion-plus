@@ -31,13 +31,32 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.piprapay.companionplus.PairUi
+import com.piprapay.companionplus.ui.scanner.ScannerScreen
 
 @Composable
 fun PairScreen(pairUi: PairUi, onPair: (String, String) -> Unit, modifier: Modifier = Modifier) {
     var url by rememberSaveable { mutableStateOf("") }
     var otp by rememberSaveable { mutableStateOf("") }
     var otpVisible by rememberSaveable { mutableStateOf(false) }
+    var scanning by rememberSaveable { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
+
+    if (scanning) {
+        ScannerScreen(
+            onDecoded = { text ->
+                val parts = text.split("----", limit = 2).map { it.trim() }
+                if (parts.size == 2) {
+                    url = parts[0]
+                    otp = parts[1]
+                } else {
+                    otp = text
+                }
+                scanning = false
+            },
+            onClose = { scanning = false },
+        )
+        return
+    }
 
     Column(
         modifier = modifier
@@ -107,6 +126,14 @@ fun PairScreen(pairUi: PairUi, onPair: (String, String) -> Unit, modifier: Modif
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Pair device")
+        }
+        Spacer(Modifier.height(8.dp))
+        androidx.compose.material3.OutlinedButton(
+            onClick = { scanning = true },
+            enabled = !pairUi.busy,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Scan QR code")
         }
     }
 }

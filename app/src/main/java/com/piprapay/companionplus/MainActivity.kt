@@ -14,7 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.piprapay.companionplus.ui.HomeScreen
+import com.piprapay.companionplus.ui.MainTabs
 import com.piprapay.companionplus.ui.PairScreen
 import com.piprapay.companionplus.ui.theme.PipraPayTheme
 
@@ -37,7 +37,7 @@ fun AppRoot(viewModel: MainViewModel = viewModel()) {
                 pairUi = viewModel.pairUi.collectAsStateWithLifecycle().value,
                 onPair = viewModel::pair
             )
-            is UiState.Paired -> HomeScreen(state = s, onUnpair = viewModel::unpair)
+            is UiState.Paired -> MainTabs(viewModel)
         }
     }
 }

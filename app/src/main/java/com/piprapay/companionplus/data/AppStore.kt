@@ -20,6 +20,9 @@ data class StoredState(
     val hasToken: Boolean,
     val whitelist: List<String>,
     val deviceName: String,
+    val adminName: String,
+    val adminEmail: String,
+    val enabledSenders: Set<String>?,  // null = all enabled (first run)
 )
 
 class AppStore(
@@ -32,6 +35,9 @@ class AppStore(
             hasToken = p[TOKEN_ENC] != null,
             whitelist = (p[WHITELIST] ?: emptySet()).sorted(),
             deviceName = p[DEVICE_NAME].orEmpty(),
+            adminName = p[ADMIN_NAME].orEmpty(),
+            adminEmail = p[ADMIN_EMAIL].orEmpty(),
+            enabledSenders = p[ENABLED_SENDERS],
         )
     }
 
@@ -52,6 +58,20 @@ class AppStore(
 
     suspend fun whitelist(): List<String>? = store.data.first()[WHITELIST]?.toList()
 
+    suspend fun saveAdmin(name: String, email: String) {
+        store.edit { p ->
+            p[ADMIN_NAME] = name
+            p[ADMIN_EMAIL] = email
+        }
+    }
+
+    /** null means "all senders enabled" (first run). */
+    suspend fun enabledSenders(): Set<String>? = store.data.first()[ENABLED_SENDERS]
+
+    suspend fun setEnabledSenders(enabled: Set<String>) {
+        store.edit { it[ENABLED_SENDERS] = enabled }
+    }
+
     suspend fun clear() = store.edit { it.clear() }
 
     companion object {
@@ -59,5 +79,8 @@ class AppStore(
         private val TOKEN_ENC = stringPreferencesKey("token_enc")
         private val WHITELIST = stringSetPreferencesKey("sender_whitelist")
         private val DEVICE_NAME = stringPreferencesKey("device_name")
+        private val ADMIN_NAME = stringPreferencesKey("admin_name")
+        private val ADMIN_EMAIL = stringPreferencesKey("admin_email")
+        private val ENABLED_SENDERS = stringSetPreferencesKey("enabled_senders")
     }
 }
