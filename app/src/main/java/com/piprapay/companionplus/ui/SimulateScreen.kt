@@ -1,7 +1,6 @@
 package com.piprapay.companionplus.ui
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,15 +10,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.piprapay.companionplus.MainViewModel
+import com.piprapay.companionplus.UiState
 import com.piprapay.companionplus.data.AppLog
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -60,7 +61,6 @@ fun SimulateScreen(viewModel: MainViewModel, onClose: () -> Unit, modifier: Modi
     var busy by remember { mutableStateOf(false) }
 
     val generatedTrx = remember { "SIM" + UUID.randomUUID().toString().take(8).uppercase() }
-
     val message = "You have received Tk $amount from $payer. " +
         "Fee Tk 0.00. Balance Tk 1,000.00. TrxID $generatedTrx at ${simTime.format(Date())}"
 
@@ -84,28 +84,34 @@ fun SimulateScreen(viewModel: MainViewModel, onClose: () -> Unit, modifier: Modi
                 .padding(16.dp)
         ) {
             Text(
-                "Composes a valid MFS message and pushes it through the same capture→queue→upload pipeline as a real SMS. Use it to test the server end without waiting for a live payment.",
+                "Composes a valid MFS message and pushes it through the same capture→queue→upload pipeline as a real SMS. Use it to test the server without waiting for a live payment.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(16.dp))
 
-            ExposedDropdownMenuBox(expanded = senderMenu, onExpandedChange = { senderMenu = it }) {
-                OutlinedTextField(
-                    value = sender,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Sender") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(senderMenu) },
-                    modifier = Modifier.fillMaxWidth().menuAnchor(),
-                )
-                ExposedDropdownMenu(expanded = senderMenu, onDismissRequest = { senderMenu = false }) {
-                    paired.whitelist.forEach { option ->
-                        DropdownMenuItem(text = { Text(option) }, onClick = {
+            // Sender picker: plain stable DropdownMenu (no experimental API churn).
+            OutlinedTextField(
+                value = sender,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Sender") },
+                trailingIcon = {
+                    IconButton(onClick = { senderMenu = true }) {
+                        Icon(Icons.Filled.ArrowDropDown, contentDescription = "Select sender")
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            DropdownMenu(expanded = senderMenu, onDismissRequest = { senderMenu = false }) {
+                paired.whitelist.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(option) },
+                        onClick = {
                             sender = option
                             senderMenu = false
-                        })
-                    }
+                        },
+                    )
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -129,7 +135,7 @@ fun SimulateScreen(viewModel: MainViewModel, onClose: () -> Unit, modifier: Modi
 
             Text("Message preview", style = MaterialTheme.typography.labelMedium)
             Spacer(Modifier.height(4.dp))
-            androidx.compose.material3.Surface(
+            Surface(
                 shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.surfaceContainer,
                 modifier = Modifier.fillMaxWidth(),
@@ -148,11 +154,7 @@ fun SimulateScreen(viewModel: MainViewModel, onClose: () -> Unit, modifier: Modi
                     busy = true
                     result = null
                     scope.launch {
-                        val outcome = viewModel.simulatePayment(sender, message)
-                        result = when (outcome) {
-                            null -> "Queued — will upload on next Sync now"
-                            else -> outcome
-                        }
+                        result = viewModel.simulatePayment(sender, message)
                         busy = false
                     }
                 },

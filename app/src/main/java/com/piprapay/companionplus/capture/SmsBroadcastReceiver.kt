@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
 import android.telephony.SubscriptionManager
-import android.telephony.TelephonyManager
 import com.piprapay.companionplus.data.AppLog
 import com.piprapay.companionplus.data.SmsIngest
 import kotlinx.coroutines.CoroutineScope
@@ -41,8 +40,8 @@ class SmsBroadcastReceiver : BroadcastReceiver() {
     /**
      * SIM slot resolution, most reliable source first:
      *  1. "slot" extra (present in many OEM SMS_RECEIVED broadcasts)
-     *  2. TelephonyManager.getSlotIndex(subscriptionId) (API 22+)
-     *  3. SubscriptionManager lookup (restricted on API 33+, may throw)
+     *  2. SubscriptionManager.getSlotIndex(subscriptionId) — static, API 22+
+     *  3. SubscriptionManager.getActiveSubscriptionInfo (restricted on API 33+)
      * Server expects "1"/"2" (Sim1/Sim2 in balance verification).
      */
     private fun resolveSlot(context: Context, intent: Intent): String {
@@ -52,10 +51,9 @@ class SmsBroadcastReceiver : BroadcastReceiver() {
         val subId = intent.getIntExtra("subscription", -1)
         if (subId >= 0) {
             try {
-                val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
-                val idx = tm.getSlotIndex(subId)
+                val idx = SubscriptionManager.getSlotIndex(subId)
                 if (idx in 0..1) return (idx + 1).toString()
-            } catch (_: Exception) { /* hidden API on some builds */ }
+            } catch (_: Exception) { /* can throw on some builds */ }
             try {
                 val sub = SubscriptionManager.from(context).getActiveSubscriptionInfo(subId)
                 val idx = sub?.simSlotIndex ?: -1
