@@ -16,8 +16,10 @@ class SenderAliasTest {
     fun `short code senders map to provider keys`() {
         assertEquals("bkash", SenderAlias.normalize("16247", whitelist))
         assertEquals("nagad", SenderAlias.normalize("16167", whitelist))
-        assertEquals("rocket", SenderAlias.normalize("16216", whitelist))
         assertEquals("upay", SenderAlias.normalize("16268", whitelist))
+        // 16216 is itself whitelisted — passthrough beats alias mapping (documented order)
+        assertEquals("16216", SenderAlias.normalize("16216", whitelist))
+        assertEquals("rocket", SenderAlias.normalize("dbbl", whitelist))
     }
 
     @Test
