@@ -1,5 +1,10 @@
 package com.piprapay.companionplus.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,18 +28,26 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.piprapay.companionplus.MainViewModel
 import com.piprapay.companionplus.data.QueuedSms
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -42,6 +55,7 @@ import java.util.Locale
 
 private val timeFormat = SimpleDateFormat("MMM d, yyyy HH:mm", Locale.getDefault())
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MessagesTab(
     viewModel: MainViewModel,
@@ -52,6 +66,10 @@ fun MessagesTab(
 ) {
     val messages by viewModel.recentMessages.collectAsStateWithLifecycle()
     var filter by rememberSaveable { mutableStateOf("all") }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val clipboard = LocalContext.current.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    val haptics = LocalHapticFeedback.current
 
     val synced = messages.filter { it.status == QueuedSms.STATUS_SYNCED }
     val failed = messages.filter { it.status == QueuedSms.STATUS_FAILED }
@@ -64,7 +82,6 @@ fun MessagesTab(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        // Greeting header
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text(
                 greeting(),
@@ -102,7 +119,6 @@ fun MessagesTab(
             }
         }
 
-        // Filter tabs with counts
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -147,12 +163,20 @@ fun MessagesTab(
                 )
             }
         } else {
-            LazyColumn(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize().weight(1f)) {
                 items(visible, key = { it.id }) { sms ->
-                    MessageCard(sms)
+                    MessageCard(
+                        sms = sms,
+                        onCopy = {
+                            clipboard.setPrimaryClip(ClipData.newPlainText("SMS", sms.message))
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            scope.launch { snackbar.showSnackbar("Message copied") }
+                        },
+                    )
                 }
             }
         }
+        SnackbarHost(hostState = snackbar)
     }
 }
 
@@ -166,8 +190,9 @@ private fun greeting(): String {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MessageCard(sms: QueuedSms, modifier: Modifier = Modifier) {
+private fun MessageCard(sms: QueuedSms, onCopy: () -> Unit, modifier: Modifier = Modifier) {
     val (icon, tint, label) = when (sms.status) {
         QueuedSms.STATUS_SYNCED -> Triple(Icons.Filled.CheckCircle, MaterialTheme.colorScheme.primary, "Synced")
         QueuedSms.STATUS_FAILED -> Triple(Icons.Filled.Warning, MaterialTheme.colorScheme.error, "Failed")
@@ -175,10 +200,16 @@ private fun MessageCard(sms: QueuedSms, modifier: Modifier = Modifier) {
     }
 
     Card(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .combinedClickable(onClick = {}, onLongClick = onCopy),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -190,27 +221,19 @@ private fun MessageCard(sms: QueuedSms, modifier: Modifier = Modifier) {
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f),
                 )
-                Text(
-                    label,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = tint,
-                )
+                Text(label, style = MaterialTheme.typography.labelMedium, color = tint)
             }
 
             sms.amount?.let {
                 Spacer(Modifier.height(8.dp))
-                Text(
-                    "৳ $it",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
+                Text("৳ $it", style = MaterialTheme.typography.headlineSmall)
             }
 
             Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Field("From", sms.payerNumber ?: "—")
                 Field("TrxID", sms.trxId ?: "—")
-                Field("SIM", if (sms.simSlot == "0") "—" else "SIM ${sms.simSlot}")
+                Field("SIM", if (sms.simSlot == "0" || sms.simSlot.isBlank()) "—" else "SIM ${sms.simSlot}")
             }
 
             Spacer(Modifier.height(8.dp))

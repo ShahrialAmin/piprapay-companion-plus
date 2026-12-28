@@ -21,23 +21,26 @@ import com.piprapay.companionplus.ui.theme.PipraPayTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { PipraPayTheme { AppRoot() } }
+        setContent { AppRoot() }
     }
 }
 
 @Composable
 fun AppRoot(viewModel: MainViewModel = viewModel()) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    Surface(modifier = Modifier.fillMaxSize()) {
-        when (val s = state) {
-            UiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    PipraPayTheme(mode = themeMode) {
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
+        Surface(modifier = Modifier.fillMaxSize()) {
+            when (val s = state) {
+                UiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+                UiState.Unpaired -> PairScreen(
+                    pairUi = viewModel.pairUi.collectAsStateWithLifecycle().value,
+                    onPair = viewModel::pair
+                )
+                is UiState.Paired -> MainTabs(viewModel)
             }
-            UiState.Unpaired -> PairScreen(
-                pairUi = viewModel.pairUi.collectAsStateWithLifecycle().value,
-                onPair = viewModel::pair
-            )
-            is UiState.Paired -> MainTabs(viewModel)
         }
     }
 }

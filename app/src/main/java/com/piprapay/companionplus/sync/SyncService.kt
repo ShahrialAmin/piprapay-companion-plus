@@ -12,6 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.piprapay.companionplus.R
 import com.piprapay.companionplus.data.AppGraph
+import com.piprapay.companionplus.data.AppLog
 import com.piprapay.companionplus.data.SmsIngest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,11 +36,15 @@ class SyncService : Service() {
         super.onCreate()
         ensureChannel()
         startInForeground("Connecting…")
+        AppLog.log("SERVICE", "started — payment sync active", AppLog.LEVEL_INFO)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
+            scope.cancel()  // kill the 5-min heartbeat loop immediately
+            stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
+            AppLog.log("SERVICE", "stopped — SMS reading off", AppLog.LEVEL_INFO)
             return START_NOT_STICKY
         }
         scope.launch {
@@ -55,6 +60,8 @@ class SyncService : Service() {
         val store = AppGraph.store
         val url = store.serverUrl() ?: run { stopSelf(); return }
         val token = store.token() ?: run { stopSelf(); return }
+        // Master switch: if the user turned SMS reading off, the service stops entirely.
+        if (!store.captureEnabled()) { stopSelf(); return }
         try {
             val admin = AppGraph.api.accountInformation(url, token)
             store.saveAdmin(admin.fullname, admin.email)

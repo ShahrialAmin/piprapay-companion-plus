@@ -27,7 +27,7 @@ class UploadWorker(appContext: Context, params: WorkerParameters) : CoroutineWor
         val store = AppGraph.store
         val api = AppGraph.api
 
-        if (!store.uploadEnabled()) return Result.success()
+        if (!store.captureEnabled()) return Result.success()  // master switch off — drain nothing
 
         val url = store.serverUrl() ?: return Result.success()
         val token = store.token() ?: return Result.success()

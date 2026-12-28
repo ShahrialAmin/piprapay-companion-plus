@@ -13,7 +13,9 @@ import com.piprapay.companionplus.data.QueuedSms
 import com.piprapay.companionplus.data.SmsIngest
 import com.piprapay.companionplus.data.appDataStore
 import com.piprapay.companionplus.sync.SyncService
+import com.piprapay.companionplus.ui.theme.ThemeMode
 import com.piprapay.companionplus.work.BackfillWorker
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -33,7 +35,6 @@ sealed interface UiState {
         val adminEmail: String,
         val enabledSenders: Set<String>?,
         val captureEnabled: Boolean,
-        val uploadEnabled: Boolean,
     ) : UiState
 }
 
@@ -49,7 +50,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             if (s.hasToken && s.serverUrl != null)
                 UiState.Paired(
                     s.serverUrl, s.deviceName, s.whitelist, s.adminName, s.adminEmail,
-                    s.enabledSenders, s.captureEnabled, s.uploadEnabled,
+                    s.enabledSenders, s.captureEnabled,
                 )
             else UiState.Unpaired
         }
@@ -60,6 +61,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _pairUi = MutableStateFlow(PairUi())
     val pairUi: StateFlow<PairUi> = _pairUi.asStateFlow()
+
+    val themeMode: StateFlow<ThemeMode> = flow {
+        emit(ThemeMode.valueOf(store.themeMode()))
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.AUTO)
+
+    fun setThemeMode(mode: ThemeMode) = viewModelScope.launch {
+        store.setThemeMode(mode.name)
+        AppLog.log("SETTINGS", "theme → ${mode.label}")
+    }
 
     fun pair(urlInput: String, otpInput: String) {
         if (_pairUi.value.busy) return
@@ -127,14 +137,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         store.setEnabledSenders(next)
     }
 
-    fun setCaptureEnabled(enabled: Boolean) = viewModelScope.launch {
+    /** MASTER switch: capture + upload + heartbeat + foreground service, one toggle. */
+    fun setSyncEnabled(enabled: Boolean) = viewModelScope.launch {
         store.setCaptureEnabled(enabled)
-        AppLog.log("SETTINGS", "SMS reading ${if (enabled) "on" else "off"}")
-    }
-
-    fun setUploadEnabled(enabled: Boolean) = viewModelScope.launch {
-        store.setUploadEnabled(enabled)
-        AppLog.log("SETTINGS", "server upload ${if (enabled) "on" else "off"}")
+        AppLog.log("SETTINGS", "PipraPay sync ${if (enabled) "ON" else "OFF"}", AppLog.LEVEL_OK)
+        if (enabled) SyncService.start(getApplication()) else SyncService.stop(getApplication())
     }
 
     /**

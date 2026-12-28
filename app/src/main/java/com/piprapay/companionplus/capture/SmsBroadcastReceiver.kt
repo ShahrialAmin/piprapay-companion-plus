@@ -45,4 +45,8 @@ class SmsBroadcastReceiver : BroadcastReceiver() {
             "1"  // READ_PHONE_STATE not granted — single-SIM default
         }
     }
+
+    companion object {
+        private const val TAG = "SmsReceiver"
+    }
 }

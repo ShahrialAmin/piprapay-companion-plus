@@ -53,8 +53,13 @@ fun MainTabs(viewModel: MainViewModel, modifier: Modifier = Modifier) {
     LaunchedEffect(paired.serverUrl) {
         if (!granted) permissionLauncher.launch(requiredPermissions())
     }
-    LaunchedEffect(granted) {
-        if (granted) SyncService.start(context)
+    LaunchedEffect(granted, paired.captureEnabled) {
+        // Service runs only when SMS reading is on AND permissions are granted.
+        if (granted && paired.captureEnabled) {
+            SyncService.start(context)
+        } else if (!paired.captureEnabled) {
+            SyncService.stop(context)
+        }
     }
 
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -101,8 +106,9 @@ fun MainTabs(viewModel: MainViewModel, modifier: Modifier = Modifier) {
             else -> SettingsTab(
                 paired = paired,
                 onUnpair = viewModel::unpair,
-                onCaptureToggle = viewModel::setCaptureEnabled,
-                onUploadToggle = viewModel::setUploadEnabled,
+                onCaptureToggle = viewModel::setSyncEnabled,
+                onThemeChange = viewModel::setThemeMode,
+                currentTheme = viewModel.themeMode.collectAsStateWithLifecycle().value,
                 modifier = Modifier.padding(innerPadding),
             )
         }

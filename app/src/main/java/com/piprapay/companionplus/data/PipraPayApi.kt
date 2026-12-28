@@ -143,6 +143,9 @@ class PipraPayApi {
             if (obj.primitive("status") == "true") return BulkOutcome.Accepted
             val title = obj.primitive("title").orEmpty()
             val message = serverMessage(obj)
+            // Duplicate Transaction = the payment already exists on the server (Code 103).
+            // Treat as synced: format matched, server has the payment.
+            if (title.contains("Duplicate", ignoreCase = true)) return BulkOutcome.Duplicate
             return BulkOutcome.Rejected(
                 message = message,
                 authFailure = title.contains("Authentication", ignoreCase = true),

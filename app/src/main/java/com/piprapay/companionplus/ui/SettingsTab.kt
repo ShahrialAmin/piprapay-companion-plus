@@ -32,13 +32,15 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.piprapay.companionplus.BuildConfig
 import com.piprapay.companionplus.UiState
+import com.piprapay.companionplus.ui.theme.ThemeMode
 
 @Composable
 fun SettingsTab(
     paired: UiState.Paired,
     onUnpair: () -> Unit,
     onCaptureToggle: (Boolean) -> Unit,
-    onUploadToggle: (Boolean) -> Unit,
+    onThemeChange: (ThemeMode) -> Unit,
+    currentTheme: ThemeMode,
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
@@ -78,16 +80,10 @@ fun SettingsTab(
         Spacer(Modifier.height(16.dp))
 
         ToggleRow(
-            title = "SMS reading",
-            subtitle = "Capture incoming SMS from whitelisted senders",
+            title = "PipraPay sync",
+            subtitle = "Capture SMS, upload to the server, and keep the device Connected. Off = the app fully idles.",
             checked = paired.captureEnabled,
             onChange = onCaptureToggle,
-        )
-        ToggleRow(
-            title = "Send to server",
-            subtitle = "Upload captured messages to PipraPay",
-            checked = paired.uploadEnabled,
-            onChange = onUploadToggle,
         )
 
         Spacer(Modifier.height(16.dp))
@@ -97,6 +93,31 @@ fun SettingsTab(
         SettingRow("Server", paired.serverUrl)
         SettingRow("Device", paired.deviceName.ifEmpty { "This device" })
         SettingRow("App version", BuildConfig.VERSION_NAME)
+
+        Spacer(Modifier.height(16.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(16.dp))
+
+        Text("Theme", style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "Auto follows the device. AMOLED is pure black; White is the light mode.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+        ThemeMode.entries.forEach { mode ->
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(mode.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                androidx.compose.material3.RadioButton(
+                    selected = currentTheme == mode,
+                    onClick = { onThemeChange(mode) },
+                )
+            }
+        }
 
         Spacer(Modifier.height(16.dp))
         HorizontalDivider()
@@ -139,7 +160,9 @@ fun SettingsTab(
     }
 
     if (showLog) {
-        LoggerScreen(onClose = { showLog = false })
+        androidx.compose.material3.Surface(modifier = Modifier.fillMaxSize()) {
+            LoggerScreen(onClose = { showLog = false })
+        }
     }
 }
 

@@ -16,7 +16,10 @@ class BootReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                if (AppGraph.store.serverUrl() != null) SyncService.start(appContext)
+                val store = AppGraph.store
+                if (store.serverUrl() != null && store.captureEnabled()) {
+                    SyncService.start(appContext)
+                }
             } finally {
                 pending.finish()
             }

@@ -24,8 +24,7 @@ data class StoredState(
     val adminName: String,
     val adminEmail: String,
     val enabledSenders: Set<String>?,  // null = all enabled (first run)
-    val captureEnabled: Boolean,       // SMS reading master switch
-    val uploadEnabled: Boolean,        // server upload switch
+    val captureEnabled: Boolean,       // MASTER switch: capture + upload + heartbeat
 )
 
 class AppStore(
@@ -42,7 +41,6 @@ class AppStore(
             adminEmail = p[ADMIN_EMAIL].orEmpty(),
             enabledSenders = p[ENABLED_SENDERS],
             captureEnabled = p[CAPTURE_ENABLED] ?: true,
-            uploadEnabled = p[UPLOAD_ENABLED] ?: true,
         )
     }
 
@@ -78,13 +76,13 @@ class AppStore(
         store.edit { it[CAPTURE_ENABLED] = enabled }
     }
 
-    suspend fun setUploadEnabled(enabled: Boolean) {
-        store.edit { it[UPLOAD_ENABLED] = enabled }
-    }
-
-    suspend fun uploadEnabled(): Boolean = store.data.first()[UPLOAD_ENABLED] ?: true
-
     suspend fun captureEnabled(): Boolean = store.data.first()[CAPTURE_ENABLED] ?: true
+
+    suspend fun themeMode(): String = store.data.first()[THEME_MODE] ?: "AUTO"
+
+    suspend fun setThemeMode(mode: String) {
+        store.edit { it[THEME_MODE] = mode }
+    }
 
     /** null means "all senders enabled" (first run). */
     suspend fun enabledSenders(): Set<String>? = store.data.first()[ENABLED_SENDERS]
@@ -104,6 +102,6 @@ class AppStore(
         private val ADMIN_EMAIL = stringPreferencesKey("admin_email")
         private val ENABLED_SENDERS = stringSetPreferencesKey("enabled_senders")
         private val CAPTURE_ENABLED = booleanPreferencesKey("capture_enabled")
-        private val UPLOAD_ENABLED = booleanPreferencesKey("upload_enabled")
+        private val THEME_MODE = stringPreferencesKey("theme_mode")
     }
 }
