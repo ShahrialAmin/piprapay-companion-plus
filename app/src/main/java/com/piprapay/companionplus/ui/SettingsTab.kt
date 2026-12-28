@@ -37,6 +37,7 @@ import com.piprapay.companionplus.ui.theme.ThemeMode
 @Composable
 fun SettingsTab(
     paired: UiState.Paired,
+    viewModel: com.piprapay.companionplus.MainViewModel,
     onUnpair: () -> Unit,
     onCaptureToggle: (Boolean) -> Unit,
     onThemeChange: (ThemeMode) -> Unit,
@@ -46,6 +47,7 @@ fun SettingsTab(
     val haptics = LocalHapticFeedback.current
     var confirmUnpair by remember { mutableStateOf(false) }
     var showLog by remember { mutableStateOf(false) }
+    var showSimulate by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -126,6 +128,7 @@ fun SettingsTab(
         Text("Advanced options", style = MaterialTheme.typography.titleSmall)
         Spacer(Modifier.height(4.dp))
         TextButton(onClick = { showLog = true }) { Text("View logger") }
+        TextButton(onClick = { showSimulate = true }) { Text("Simulate payment") }
 
         Spacer(Modifier.height(24.dp))
 
@@ -162,6 +165,11 @@ fun SettingsTab(
     if (showLog) {
         androidx.compose.material3.Surface(modifier = Modifier.fillMaxSize()) {
             LoggerScreen(onClose = { showLog = false })
+        }
+    }
+    if (showSimulate) {
+        androidx.compose.material3.Surface(modifier = Modifier.fillMaxSize()) {
+            SimulateScreen(viewModel = viewModel, onClose = { showSimulate = false })
         }
     }
 }

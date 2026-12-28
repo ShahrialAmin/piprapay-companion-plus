@@ -42,6 +42,10 @@ fun LoggerScreen(onClose: () -> Unit, modifier: Modifier = Modifier) {
                     }
                 },
                 actions = {
+                    val clipboardDone = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                    TextButton(onClick = {
+                        if (AppLog.copyToClipboard()) clipboardDone.value = true
+                    }) { Text(if (clipboardDone.value) "Copied" else "Copy") }
                     TextButton(onClick = { AppLog.clear() }) { Text("Clear") }
                 },
             )

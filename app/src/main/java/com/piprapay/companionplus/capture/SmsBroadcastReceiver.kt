@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
 import android.telephony.SubscriptionManager
+import android.telephony.TelephonyManager
+import com.piprapay.companionplus.data.AppLog
 import com.piprapay.companionplus.data.SmsIngest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,22 +33,35 @@ class SmsBroadcastReceiver : BroadcastReceiver() {
         val body = messages.joinToString("") { it.displayMessageBody.orEmpty() }
         if (body.isBlank()) return
         val timestamp = messages.maxOf { it.timestampMillis }
-        SmsIngest.store(context, sender, body, timestamp, simSlot(context, intent))
+        val slot = resolveSlot(context, intent)
+        AppLog.log("CAPTURE", "SMS from $sender on SIM slot $slot", AppLog.LEVEL_INFO)
+        SmsIngest.store(context, sender, body, timestamp, slot)
     }
 
-    /** Server expects "1"/"2" (maps to Sim1/Sim2 in balance verification). Best-effort; falls back to "1". */
-    private fun simSlot(context: Context, intent: Intent): String {
+    /**
+     * SIM slot resolution, most reliable source first:
+     *  1. "slot" extra (present in many OEM SMS_RECEIVED broadcasts)
+     *  2. TelephonyManager.getSlotIndex(subscriptionId) (API 22+)
+     *  3. SubscriptionManager lookup (restricted on API 33+, may throw)
+     * Server expects "1"/"2" (Sim1/Sim2 in balance verification).
+     */
+    private fun resolveSlot(context: Context, intent: Intent): String {
+        val slotExtra = intent.getIntExtra("slot", -1)
+        if (slotExtra in 0..1) return (slotExtra + 1).toString()
+
         val subId = intent.getIntExtra("subscription", -1)
-        if (subId < 0) return "1"
-        return try {
-            val sub = SubscriptionManager.from(context).getActiveSubscriptionInfo(subId)
-            ((sub?.simSlotIndex ?: 0) + 1).toString()
-        } catch (_: Exception) {
-            "1"  // READ_PHONE_STATE not granted — single-SIM default
+        if (subId >= 0) {
+            try {
+                val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
+                val idx = tm.getSlotIndex(subId)
+                if (idx in 0..1) return (idx + 1).toString()
+            } catch (_: Exception) { /* hidden API on some builds */ }
+            try {
+                val sub = SubscriptionManager.from(context).getActiveSubscriptionInfo(subId)
+                val idx = sub?.simSlotIndex ?: -1
+                if (idx in 0..1) return (idx + 1).toString()
+            } catch (_: Exception) { /* API 33+ default-dialer restriction */ }
         }
-    }
-
-    companion object {
-        private const val TAG = "SmsReceiver"
+        return "1"  // single-SIM / unknown
     }
 }

@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -35,8 +36,13 @@ import com.piprapay.companionplus.MainViewModel
 import com.piprapay.companionplus.UiState
 import com.piprapay.companionplus.sync.SyncService
 
-private val tabIcons = listOf(Icons.Filled.Email, Icons.Filled.List, Icons.Filled.Settings)
-private val tabLabels = listOf("Messages", "Senders", "Settings")
+private val tabIcons = listOf(
+    Icons.Filled.Email,
+    Icons.Filled.List,
+    Icons.Filled.ShoppingCart,
+    Icons.Filled.Settings,
+)
+private val tabLabels = listOf("Messages", "Senders", "Totals", "Settings")
 
 @Composable
 fun MainTabs(viewModel: MainViewModel, modifier: Modifier = Modifier) {
@@ -103,8 +109,10 @@ fun MainTabs(viewModel: MainViewModel, modifier: Modifier = Modifier) {
                 onRefresh = viewModel::refreshSenders,
                 modifier = Modifier.padding(innerPadding),
             )
+            2 -> TotalsTab(viewModel, Modifier.padding(innerPadding))
             else -> SettingsTab(
                 paired = paired,
+                viewModel = viewModel,
                 onUnpair = viewModel::unpair,
                 onCaptureToggle = viewModel::setSyncEnabled,
                 onThemeChange = viewModel::setThemeMode,

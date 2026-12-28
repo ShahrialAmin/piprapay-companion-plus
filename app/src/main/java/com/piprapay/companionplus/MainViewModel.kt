@@ -15,7 +15,6 @@ import com.piprapay.companionplus.data.appDataStore
 import com.piprapay.companionplus.sync.SyncService
 import com.piprapay.companionplus.ui.theme.ThemeMode
 import com.piprapay.companionplus.work.BackfillWorker
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -99,6 +98,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun unpair() = viewModelScope.launch {
         store.clear()
         SyncService.stop(getApplication())
+    }
+
+    /**
+     * Queues a composed test message through the real pipeline and returns a
+     * human-readable outcome (or null = queued, will sync via worker).
+     */
+    suspend fun simulatePayment(sender: String, message: String): String? {
+        val context = getApplication<Application>()
+        return try {
+            SmsIngest.store(context, sender, message, System.currentTimeMillis(), "1")
+            SmsIngest.enqueueUpload(context)
+            AppLog.log("SIMULATE", "test payment queued from $sender", AppLog.LEVEL_OK)
+            "Queued — check Messages"
+        } catch (e: Exception) {
+            AppLog.log("SIMULATE", "failed: ${e.message}", AppLog.LEVEL_ERROR)
+            "Failed: ${e.message}"
+        }
     }
 
     /** Manual sync: kick the upload worker immediately (WorkManager KEEP — safe to spam). */

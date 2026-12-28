@@ -11,6 +11,8 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         AppGraph.init(this)
+        AppLog.init(this)
+        AppLog.installCrashHandler()
         SmsInboxObserver(this).register()
         Scheduling.scheduleHeartbeat(this)
         AppLog.log("APP", "process started (v${BuildConfig.VERSION_NAME})", AppLog.LEVEL_INFO)

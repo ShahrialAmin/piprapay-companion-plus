@@ -5,9 +5,9 @@ import android.provider.Telephony
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.piprapay.companionplus.data.AppGraph
+import com.piprapay.companionplus.data.AppLog
 import com.piprapay.companionplus.data.SmsIngest
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 
 /**
  * One-shot inbox import when pairing completes (or the user presses "Import inbox").
@@ -18,9 +18,17 @@ class BackfillWorker(appContext: Context, params: WorkerParameters) : CoroutineW
     override suspend fun doWork(): Result {
         val context = applicationContext
         val store = AppGraph.store
-        if (store.serverUrl() == null || store.token() == null) return Result.success()
+        if (store.serverUrl() == null || store.token() == null) {
+            AppLog.log("BACKFILL", "skipped — not paired", AppLog.LEVEL_ERROR)
+            return Result.success()
+        }
+        if (!store.captureEnabled()) {
+            AppLog.log("BACKFILL", "skipped — master switch off", AppLog.LEVEL_ERROR)
+            return Result.success()
+        }
 
         val before = AppGraph.database.smsDao().observeRecent().first().maxOfOrNull { it.id } ?: 0L
+        AppLog.log("BACKFILL", "import started (after id $before)", AppLog.LEVEL_INFO)
 
         val cursor = context.contentResolver.query(
             Telephony.Sms.Inbox.CONTENT_URI,
@@ -31,24 +39,28 @@ class BackfillWorker(appContext: Context, params: WorkerParameters) : CoroutineW
                 Telephony.Sms.Inbox.DATE,
             ),
             null, null, "${Telephony.Sms.Inbox.DATE} DESC"
-        ) ?: return Result.success()
+        ) ?: run {
+            AppLog.log("BACKFILL", "inbox query returned null (READ_SMS missing?)", AppLog.LEVEL_ERROR)
+            return Result.success()
+        }
 
-        var imported = 0
+        var scanned = 0
         cursor.use { c ->
             val iAddress = c.getColumnIndexOrThrow(Telephony.Sms.Inbox.ADDRESS)
             val iBody = c.getColumnIndexOrThrow(Telephony.Sms.Inbox.BODY)
             val iDate = c.getColumnIndexOrThrow(Telephony.Sms.Inbox.DATE)
             while (c.moveToNext()) {
+                scanned++
                 val body = c.getString(iBody) ?: continue
                 val sender = c.getString(iAddress) ?: continue
                 // Ingest re-checks whitelist/toggles/dedup; silently skips anything not applicable.
-                SmsIngest.store(context, sender, body, c.getLong(iDate), "0")
-                imported++
-                if (imported >= 500) return@use  // guard: very large inboxes
+                SmsIngest.store(context, sender, body, c.getLong(iDate), "1")
+                if (scanned >= 500) return@use  // guard: very large inboxes
             }
         }
 
         val added = AppGraph.database.smsDao().countAfter(before)
+        AppLog.log("BACKFILL", "scanned $scanned, new rows $added", AppLog.LEVEL_OK)
         if (added > 0) SmsIngest.enqueueUpload(context)
         return Result.success()
     }
