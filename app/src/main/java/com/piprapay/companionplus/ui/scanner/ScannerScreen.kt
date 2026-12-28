@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.google.zxing.BinaryBitmap
+import com.google.zxing.DecodeHintType
+import com.google.zxing.LuminanceSource
 import com.google.zxing.MultiFormatReader
 import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.RGBLuminanceSource
@@ -173,7 +175,7 @@ object QrDecoder {
         val plane = proxy.planes[0].buffer
         val bytes = ByteArray(plane.remaining())
         plane.get(bytes)
-        var source = PlanarYUVLuminanceSource(
+        var source: LuminanceSource = PlanarYUVLuminanceSource(
             bytes,
             proxy.width,
             proxy.height,
