@@ -8,6 +8,8 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.FormBody
@@ -17,6 +19,12 @@ import java.util.concurrent.TimeUnit
 
 /** Server rejected or answered unexpectedly; message is safe to show in the UI. */
 class PairException(message: String) : Exception(message)
+
+sealed interface BulkOutcome {
+    data object Accepted : BulkOutcome
+    data object Duplicate : BulkOutcome
+    data class Rejected(val message: String, val authFailure: Boolean) : BulkOutcome
+}
 
 /**
  * Speaks the PipraPay companion protocol: form POSTs to the server ROOT
@@ -52,6 +60,43 @@ class PipraPayApi {
                 .build()
             execute(baseUrl, form) { parseSendersResponse(it) }
         }
+
+    /**
+     * action-companion=sms-transmit-bulk with EXACTLY one sms_list item — the server
+     * echoes one JSON object per list item inside its loop, so multi-item batches
+     * produce concatenated, unparsable JSON.
+     */
+    suspend fun smsTransmitBulk(baseUrl: String, token: String, sms: QueuedSms): BulkOutcome =
+        withContext(Dispatchers.IO) {
+            val smsList = buildJsonObject {
+                put("id", sms.id.toString())
+                put("sender", sms.sender)
+                put("message", sms.message)
+                put("simSlot", sms.simSlot)
+                put("timestamp", sms.timestamp.toString())
+            }.toString()
+            val form = FormBody.Builder()
+                .add("action-companion", "sms-transmit-bulk")
+                .add("token", token)
+                .add("sms_list", "[$smsList]")
+                .build()
+            execute(baseUrl, form) { parseBulkResponse(it) }
+        }
+
+    /** action-companion=account-information — heartbeat liveness call; response body unused. */
+    suspend fun accountInformation(baseUrl: String, token: String) {
+        withContext(Dispatchers.IO) {
+            val form = FormBody.Builder()
+                .add("action-companion", "account-information")
+                .add("token", token)
+                .build()
+            client.newCall(
+                Request.Builder().url(baseUrl).post(form).header("User-Agent", USER_AGENT).build()
+            ).execute().use { response ->
+                if (!response.isSuccessful) throw PairException("HTTP ${response.code}")
+            }
+        }
+    }
 
     private fun <T> execute(baseUrl: String, form: FormBody, parse: (String) -> T): T {
         val response = client.newCall(
@@ -92,6 +137,19 @@ class PipraPayApi {
             if (obj.primitive("status") != "true") throw PairException(serverMessage(obj))
             val senders = try { obj["senders"]?.jsonArray?.map { it.jsonPrimitive.content } } catch (_: Exception) { null }
             return senders ?: throw PairException("Sender whitelist missing from server response")
+        }
+
+        fun parseBulkResponse(body: String): BulkOutcome {
+            val obj = try { asObject(body) } catch (_: PairException) {
+                return BulkOutcome.Rejected("Server returned invalid JSON: ${body.take(120)}", authFailure = false)
+            }
+            if (obj.primitive("status") == "true") return BulkOutcome.Accepted
+            val title = obj.primitive("title").orEmpty()
+            val message = serverMessage(obj)
+            return BulkOutcome.Rejected(
+                message = message,
+                authFailure = title.contains("Authentication", ignoreCase = true),
+            )
         }
 
         private fun asObject(body: String): JsonObject = try {

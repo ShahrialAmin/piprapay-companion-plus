@@ -12,6 +12,7 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <application
+        android:name=".App"
         android:label="PipraPay Companion+"
         android:icon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
@@ -37,6 +38,16 @@
             android:exported="false"
             tools:node="merge"
             xmlns:tools="http://schemas.android.com/tools" />
+
+        <!-- SMS_RECEIVED is a protected broadcast: only the system can send it -->
+        <receiver
+            android:name=".capture.SmsBroadcastReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter android:priority="999">
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+        </receiver>
 
     </application>
 </manifest>

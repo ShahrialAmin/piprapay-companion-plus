@@ -48,6 +48,10 @@ class AppStore(
     suspend fun token(): String? = store.data.first()[TOKEN_ENC]
         ?.let { cipher.decrypt(Base64.getDecoder().decode(it)).decodeToString() }
 
+    suspend fun serverUrl(): String? = store.data.first()[SERVER_URL]
+
+    suspend fun whitelist(): List<String>? = store.data.first()[WHITELIST]?.toList()
+
     suspend fun clear() = store.edit { it.clear() }
 
     companion object {
