@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.piprapay.companionplus.data.AppGraph
+import com.piprapay.companionplus.data.AppLog
 import com.piprapay.companionplus.data.AppStore
 import com.piprapay.companionplus.data.KeystoreKeyProvider
 import com.piprapay.companionplus.data.PipraPayApi
@@ -31,6 +32,8 @@ sealed interface UiState {
         val adminName: String,
         val adminEmail: String,
         val enabledSenders: Set<String>?,
+        val captureEnabled: Boolean,
+        val uploadEnabled: Boolean,
     ) : UiState
 }
 
@@ -44,7 +47,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val uiState: StateFlow<UiState> = store.state
         .map { s ->
             if (s.hasToken && s.serverUrl != null)
-                UiState.Paired(s.serverUrl, s.deviceName, s.whitelist, s.adminName, s.adminEmail, s.enabledSenders)
+                UiState.Paired(
+                    s.serverUrl, s.deviceName, s.whitelist, s.adminName, s.adminEmail,
+                    s.enabledSenders, s.captureEnabled, s.uploadEnabled,
+                )
             else UiState.Unpaired
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState.Loading)
@@ -119,6 +125,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val next = (current ?: whitelist.toSet()).toMutableSet()
         if (enabled) next.add(key) else next.remove(key)
         store.setEnabledSenders(next)
+    }
+
+    fun setCaptureEnabled(enabled: Boolean) = viewModelScope.launch {
+        store.setCaptureEnabled(enabled)
+        AppLog.log("SETTINGS", "SMS reading ${if (enabled) "on" else "off"}")
+    }
+
+    fun setUploadEnabled(enabled: Boolean) = viewModelScope.launch {
+        store.setUploadEnabled(enabled)
+        AppLog.log("SETTINGS", "server upload ${if (enabled) "on" else "off"}")
     }
 
     /**

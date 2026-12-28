@@ -9,6 +9,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkRequest
 import com.piprapay.companionplus.work.UploadWorker
+import com.piprapay.companionplus.data.AppLog
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
@@ -18,11 +19,15 @@ object SmsIngest {
     suspend fun store(context: Context, sender: String, message: String, timestamp: Long, simSlot: String) {
         if (message.isBlank()) return
         val graph = AppGraph
+        if (!graph.store.captureEnabled()) return  // SMS reading master switch off
         val whitelist = graph.store.whitelist() ?: return  // not paired yet
         val key = SenderAlias.normalize(sender, whitelist)
         // Security: capture ONLY messages whose sender is in the server whitelist.
         // Anything else (personal SMS, OTPs, promotions) never enters the app.
-        if (whitelist.none { it.lowercase() == key }) return
+        if (whitelist.none { it.lowercase() == key }) {
+            AppLog.log("CAPTURE", "skipped non-whitelisted sender: $sender", AppLog.LEVEL_INFO)
+            return
+        }
         val enabled = graph.store.enabledSenders()
         if (enabled != null && key !in enabled) return  // user disabled this sender
         val hash = MessageDigest.getInstance("SHA-256")
@@ -41,7 +46,10 @@ object SmsIngest {
                 trxId = parsed.trxId,
             )
         )
-        if (inserted != -1L) enqueueUpload(context)
+        if (inserted != -1L) {
+            AppLog.log("CAPTURE", "queued #$inserted from $sender", AppLog.LEVEL_OK)
+            enqueueUpload(context)
+        }
     }
 
     /** KEEP: a queued/running drain covers newly inserted rows — the worker empties the whole queue. */

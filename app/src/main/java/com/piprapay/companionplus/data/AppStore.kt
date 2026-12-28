@@ -3,6 +3,7 @@ package com.piprapay.companionplus.data
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -23,6 +24,8 @@ data class StoredState(
     val adminName: String,
     val adminEmail: String,
     val enabledSenders: Set<String>?,  // null = all enabled (first run)
+    val captureEnabled: Boolean,       // SMS reading master switch
+    val uploadEnabled: Boolean,        // server upload switch
 )
 
 class AppStore(
@@ -38,6 +41,8 @@ class AppStore(
             adminName = p[ADMIN_NAME].orEmpty(),
             adminEmail = p[ADMIN_EMAIL].orEmpty(),
             enabledSenders = p[ENABLED_SENDERS],
+            captureEnabled = p[CAPTURE_ENABLED] ?: true,
+            uploadEnabled = p[UPLOAD_ENABLED] ?: true,
         )
     }
 
@@ -69,6 +74,18 @@ class AppStore(
         store.edit { it[WHITELIST] = senders.toSet() }
     }
 
+    suspend fun setCaptureEnabled(enabled: Boolean) {
+        store.edit { it[CAPTURE_ENABLED] = enabled }
+    }
+
+    suspend fun setUploadEnabled(enabled: Boolean) {
+        store.edit { it[UPLOAD_ENABLED] = enabled }
+    }
+
+    suspend fun uploadEnabled(): Boolean = store.data.first()[UPLOAD_ENABLED] ?: true
+
+    suspend fun captureEnabled(): Boolean = store.data.first()[CAPTURE_ENABLED] ?: true
+
     /** null means "all senders enabled" (first run). */
     suspend fun enabledSenders(): Set<String>? = store.data.first()[ENABLED_SENDERS]
 
@@ -86,5 +103,7 @@ class AppStore(
         private val ADMIN_NAME = stringPreferencesKey("admin_name")
         private val ADMIN_EMAIL = stringPreferencesKey("admin_email")
         private val ENABLED_SENDERS = stringSetPreferencesKey("enabled_senders")
+        private val CAPTURE_ENABLED = booleanPreferencesKey("capture_enabled")
+        private val UPLOAD_ENABLED = booleanPreferencesKey("upload_enabled")
     }
 }

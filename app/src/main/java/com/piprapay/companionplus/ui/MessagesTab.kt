@@ -55,9 +55,11 @@ fun MessagesTab(
 
     val synced = messages.filter { it.status == QueuedSms.STATUS_SYNCED }
     val failed = messages.filter { it.status == QueuedSms.STATUS_FAILED }
+    val queued = messages.filter { it.status == QueuedSms.STATUS_PENDING }
     val visible = when (filter) {
         "synced" -> synced
         "failed" -> failed
+        "queued" -> queued
         else -> messages
     }
 
@@ -114,6 +116,11 @@ fun MessagesTab(
                 selected = filter == "synced",
                 onClick = { filter = "synced" },
                 label = { Text("Synced · ${synced.size}") },
+            )
+            FilterChip(
+                selected = filter == "queued",
+                onClick = { filter = "queued" },
+                label = { Text("Queue · ${queued.size}") },
             )
             FilterChip(
                 selected = filter == "failed",

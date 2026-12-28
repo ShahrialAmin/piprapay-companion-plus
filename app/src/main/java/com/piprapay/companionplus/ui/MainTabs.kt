@@ -101,6 +101,8 @@ fun MainTabs(viewModel: MainViewModel, modifier: Modifier = Modifier) {
             else -> SettingsTab(
                 paired = paired,
                 onUnpair = viewModel::unpair,
+                onCaptureToggle = viewModel::setCaptureEnabled,
+                onUploadToggle = viewModel::setUploadEnabled,
                 modifier = Modifier.padding(innerPadding),
             )
         }

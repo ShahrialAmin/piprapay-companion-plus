@@ -39,10 +39,10 @@ interface SmsDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(sms: QueuedSms): Long
 
-    @Query("SELECT * FROM sms_queue WHERE status = 'pending' ORDER BY id ASC LIMIT 1")
+    @Query("SELECT * FROM sms_queue WHERE status = 'pending' ORDER BY timestamp ASC LIMIT 1")
     suspend fun nextPending(): QueuedSms?
 
-    @Query("SELECT * FROM sms_queue ORDER BY id DESC LIMIT 100")
+    @Query("SELECT * FROM sms_queue ORDER BY timestamp DESC, id DESC LIMIT 200")
     fun observeRecent(): Flow<List<QueuedSms>>
 
     @Query("UPDATE sms_queue SET status = 'synced' WHERE id = :id")
@@ -59,7 +59,8 @@ interface SmsDao {
     suspend fun countAfter(lastKnownId: Long): Int
 }
 
-@Database(entities = [QueuedSms::class], version = 2, exportSchema = false)
+// v3: queue wiped on upgrade so rows imported before the whitelist gate are re-evaluated
+@Database(entities = [QueuedSms::class], version = 3, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun smsDao(): SmsDao
 }

@@ -17,6 +17,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,10 +37,13 @@ import com.piprapay.companionplus.UiState
 fun SettingsTab(
     paired: UiState.Paired,
     onUnpair: () -> Unit,
+    onCaptureToggle: (Boolean) -> Unit,
+    onUploadToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
     var confirmUnpair by remember { mutableStateOf(false) }
+    var showLog by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -73,9 +77,35 @@ fun SettingsTab(
         HorizontalDivider()
         Spacer(Modifier.height(16.dp))
 
+        ToggleRow(
+            title = "SMS reading",
+            subtitle = "Capture incoming SMS from whitelisted senders",
+            checked = paired.captureEnabled,
+            onChange = onCaptureToggle,
+        )
+        ToggleRow(
+            title = "Send to server",
+            subtitle = "Upload captured messages to PipraPay",
+            checked = paired.uploadEnabled,
+            onChange = onUploadToggle,
+        )
+
+        Spacer(Modifier.height(16.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(16.dp))
+
         SettingRow("Server", paired.serverUrl)
         SettingRow("Device", paired.deviceName.ifEmpty { "This device" })
         SettingRow("App version", BuildConfig.VERSION_NAME)
+
+        Spacer(Modifier.height(16.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(16.dp))
+
+        Text("Advanced options", style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(4.dp))
+        TextButton(onClick = { showLog = true }) { Text("View logger") }
+
         Spacer(Modifier.height(24.dp))
 
         TextButton(onClick = {
@@ -106,6 +136,34 @@ fun SettingsTab(
                 TextButton(onClick = { confirmUnpair = false }) { Text("Cancel") }
             },
         )
+    }
+
+    if (showLog) {
+        LoggerScreen(onClose = { showLog = false })
+    }
+}
+
+@Composable
+private fun ToggleRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = checked, onCheckedChange = onChange)
     }
 }
 
