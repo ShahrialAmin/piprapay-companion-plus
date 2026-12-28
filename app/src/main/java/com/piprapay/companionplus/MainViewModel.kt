@@ -9,8 +9,10 @@ import com.piprapay.companionplus.data.AppStore
 import com.piprapay.companionplus.data.KeystoreKeyProvider
 import com.piprapay.companionplus.data.PipraPayApi
 import com.piprapay.companionplus.data.QueuedSms
+import com.piprapay.companionplus.data.SmsIngest
 import com.piprapay.companionplus.data.appDataStore
 import com.piprapay.companionplus.sync.SyncService
+import com.piprapay.companionplus.work.BackfillWorker
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -64,6 +66,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val token = api.login(normalizedUrl, otp, deviceName)
                 val senders = api.senders(normalizedUrl, token)
                 store.save(normalizedUrl, token, senders, deviceName)
+                // Import the existing inbox so historical payments are captured too.
+                androidx.work.WorkManager.getInstance(getApplication()).enqueueUniqueWork(
+                    "inbox-backfill",
+                    androidx.work.ExistingWorkPolicy.REPLACE,
+                    androidx.work.OneTimeWorkRequestBuilder<BackfillWorker>().build(),
+                )
                 _pairUi.value = PairUi(busy = false)
             } catch (e: Exception) {
                 _pairUi.value = PairUi(busy = false, error = e.message ?: "Pairing failed")
@@ -74,6 +82,35 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun unpair() = viewModelScope.launch {
         store.clear()
         SyncService.stop(getApplication())
+    }
+
+    /** Manual sync: kick the upload worker immediately (WorkManager KEEP — safe to spam). */
+    fun syncNow() = viewModelScope.launch {
+        SmsIngest.enqueueUpload(getApplication())
+    }
+
+    /** Re-runs the inbox import; used by the manual "Import inbox" button. */
+    fun importInbox() = viewModelScope.launch {
+        val work = androidx.work.OneTimeWorkRequestBuilder<BackfillWorker>().build()
+        androidx.work.WorkManager.getInstance(getApplication()).enqueueUniqueWork(
+            "inbox-backfill",
+            androidx.work.ExistingWorkPolicy.REPLACE,
+            work,
+        )
+    }
+
+    /** Re-fetches the sender whitelist from the server (admin may have edited it). */
+    fun refreshSenders() = viewModelScope.launch {
+        val url = store.serverUrl() ?: return@launch
+        val token = store.token() ?: return@launch
+        try {
+            val senders = AppGraph.api.senders(url, token)
+            val previous = store.enabledSenders()
+            store.saveWhitelist(senders)
+            // Keep user's toggles: newly added senders default to enabled, removed ones drop.
+            val enabled = (previous ?: senders.toSet()).intersect(senders.toSet())
+            store.setEnabledSenders(enabled)
+        } catch (_: Exception) { /* transient — user can retry */ }
     }
 
     fun toggleSender(key: String, enabled: Boolean) = viewModelScope.launch {

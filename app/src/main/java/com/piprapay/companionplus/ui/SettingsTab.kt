@@ -12,12 +12,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -33,6 +39,7 @@ fun SettingsTab(
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
+    var confirmUnpair by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -73,10 +80,32 @@ fun SettingsTab(
 
         TextButton(onClick = {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            onUnpair()
+            confirmUnpair = true
         }) {
             Text("Unpair (logout)", color = MaterialTheme.colorScheme.error)
         }
+    }
+
+    if (confirmUnpair) {
+        AlertDialog(
+            onDismissRequest = { confirmUnpair = false },
+            title = { Text("Unpair this device?") },
+            text = {
+                Text(
+                    "The server session will be cleared from this phone. " +
+                        "You will need the admin One-Time Password to pair again."
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    confirmUnpair = false
+                    onUnpair()
+                }) { Text("Unpair") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmUnpair = false }) { Text("Cancel") }
+            },
+        )
     }
 }
 

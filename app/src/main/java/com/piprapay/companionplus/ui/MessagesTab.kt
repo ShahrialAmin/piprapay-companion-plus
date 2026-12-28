@@ -1,5 +1,6 @@
 package com.piprapay.companionplus.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,10 +14,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,7 +33,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val timeFormat = SimpleDateFormat("MMM d, HH:mm", Locale.getDefault())
+private val timeFormat = SimpleDateFormat("MMM d, yyyy HH:mm", Locale.getDefault())
 
 @Composable
 fun MessagesTab(
@@ -51,7 +54,22 @@ fun MessagesTab(
                 Spacer(Modifier.height(8.dp))
                 Button(onClick = onRequestPermissions) { Text("Grant permissions") }
             }
+        } else {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(onClick = viewModel::importInbox, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Filled.Refresh, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Import inbox")
+                }
+                Button(onClick = viewModel::syncNow, modifier = Modifier.weight(1f)) {
+                    Text("Sync now")
+                }
+            }
         }
+
         if (messages.isEmpty()) {
             Column(
                 modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -61,7 +79,7 @@ fun MessagesTab(
                 Text("No messages captured yet", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Incoming payment SMS on this device will appear here.",
+                    "New payment SMS will appear here. Press Import inbox to fetch existing messages.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -69,7 +87,7 @@ fun MessagesTab(
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 items(messages, key = { it.id }) { sms ->
-                    MessageRow(sms)
+                    MessageCard(sms)
                 }
             }
         }
@@ -77,34 +95,77 @@ fun MessagesTab(
 }
 
 @Composable
-private fun MessageRow(sms: QueuedSms, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun MessageCard(sms: QueuedSms, modifier: Modifier = Modifier) {
+    val (icon, tint, label) = when (sms.status) {
+        QueuedSms.STATUS_SYNCED -> Triple(Icons.Filled.CheckCircle, MaterialTheme.colorScheme.primary, "Synced")
+        QueuedSms.STATUS_FAILED -> Triple(Icons.Filled.Warning, MaterialTheme.colorScheme.error, "Failed")
+        else -> Triple(Icons.Filled.Schedule, MaterialTheme.colorScheme.onSurfaceVariant, "Pending")
+    }
+
+    androidx.compose.material3.Card(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        colors = androidx.compose.material3.CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+        ),
     ) {
-        val (icon, tint) = when (sms.status) {
-            QueuedSms.STATUS_SYNCED -> Icons.Filled.CheckCircle to MaterialTheme.colorScheme.primary
-            QueuedSms.STATUS_FAILED -> Icons.Filled.Warning to MaterialTheme.colorScheme.error
-            else -> Icons.Filled.Refresh to MaterialTheme.colorScheme.onSurfaceVariant
-        }
-        Icon(imageVector = icon, contentDescription = sms.status, tint = tint)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                sms.sender,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                sms.message,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 2,
-            )
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(imageVector = icon, contentDescription = label, tint = tint)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    sms.sender,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = tint,
+                )
+            }
+
+            sms.amount?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "৳ $it",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+            }
+
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Field("From", sms.payerNumber ?: "—")
+                Field("TrxID", sms.trxId ?: "—")
+                Field("SIM", if (sms.simSlot == "0") "—" else "SIM ${sms.simSlot}")
+            }
+
+            Spacer(Modifier.height(8.dp))
             Text(
                 timeFormat.format(Date(sms.timestamp)),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                sms.message,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 3,
+            )
         }
+    }
+}
+
+@Composable
+private fun Field(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(value, style = MaterialTheme.typography.bodyMedium)
     }
 }

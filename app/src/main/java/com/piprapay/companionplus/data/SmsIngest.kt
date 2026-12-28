@@ -25,6 +25,7 @@ object SmsIngest {
         val hash = MessageDigest.getInstance("SHA-256")
             .digest("$sender|$message|$timestamp".encodeToByteArray())
             .joinToString("") { "%02x".format(it) }
+        val parsed = SmsParser.parse(message)
         val inserted = graph.database.smsDao().insert(
             QueuedSms(
                 contentHash = hash,
@@ -32,6 +33,9 @@ object SmsIngest {
                 message = message,
                 simSlot = simSlot,
                 timestamp = timestamp,
+                amount = parsed.amount,
+                payerNumber = parsed.payerNumber,
+                trxId = parsed.trxId,
             )
         )
         if (inserted != -1L) enqueueUpload(context)

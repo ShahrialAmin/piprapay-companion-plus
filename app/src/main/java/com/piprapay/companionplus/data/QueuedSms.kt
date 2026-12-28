@@ -21,6 +21,10 @@ data class QueuedSms(
     val timestamp: Long,
     val status: String = STATUS_PENDING,
     val attempts: Int = 0,
+    /** Parsed client-side for the card UI; server re-parses authoritatively. */
+    val amount: String? = null,
+    val payerNumber: String? = null,
+    val trxId: String? = null,
 ) {
     companion object {
         const val STATUS_PENDING = "pending"
@@ -49,9 +53,13 @@ interface SmsDao {
 
     @Query("UPDATE sms_queue SET status = 'failed' WHERE id = :id")
     suspend fun markFailed(id: Long)
+
+    /** Backfill: only rows the inbox scan actually added (ids > lastKnownId). */
+    @Query("SELECT COUNT(*) FROM sms_queue WHERE id > :lastKnownId")
+    suspend fun countAfter(lastKnownId: Long): Int
 }
 
-@Database(entities = [QueuedSms::class], version = 1, exportSchema = false)
+@Database(entities = [QueuedSms::class], version = 2, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun smsDao(): SmsDao
 }

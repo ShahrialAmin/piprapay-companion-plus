@@ -42,19 +42,21 @@ fun PairScreen(pairUi: PairUi, onPair: (String, String) -> Unit, modifier: Modif
     val haptics = LocalHapticFeedback.current
 
     if (scanning) {
-        ScannerScreen(
-            onDecoded = { text ->
-                val parts = text.split("----", limit = 2).map { it.trim() }
-                if (parts.size == 2) {
-                    url = parts[0]
-                    otp = parts[1]
-                } else {
-                    otp = text
-                }
-                scanning = false
-            },
-            onClose = { scanning = false },
-        )
+        androidx.compose.material3.Surface(modifier = Modifier.fillMaxSize()) {
+            ScannerScreen(
+                onDecoded = { text ->
+                    val parts = text.split("----", limit = 2).map { it.trim() }
+                    if (parts.size == 2) {
+                        url = parts[0]
+                        otp = parts[1]
+                    } else {
+                        otp = text
+                    }
+                    scanning = false
+                },
+                onClose = { scanning = false },
+            )
+        }
         return
     }
 

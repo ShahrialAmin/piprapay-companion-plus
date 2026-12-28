@@ -16,7 +16,9 @@ object AppGraph {
     private fun ctx(): Context = context ?: error("AppGraph.init(context) was not called")
 
     val database: AppDatabase by lazy {
-        Room.databaseBuilder(ctx(), AppDatabase::class.java, "companionplus.db").build()
+        Room.databaseBuilder(ctx(), AppDatabase::class.java, "companionplus.db")
+            .fallbackToDestructiveMigration()  // v0.x queue only; safe to rebuild
+            .build()
     }
 
     val api = PipraPayApi()

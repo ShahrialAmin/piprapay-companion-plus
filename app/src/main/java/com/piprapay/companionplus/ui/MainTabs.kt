@@ -94,6 +94,7 @@ fun MainTabs(viewModel: MainViewModel, modifier: Modifier = Modifier) {
             1 -> SendersTab(
                 paired = paired,
                 onToggle = viewModel::toggleSender,
+                onRefresh = viewModel::refreshSenders,
                 modifier = Modifier.padding(innerPadding),
             )
             else -> SettingsTab(

@@ -65,6 +65,10 @@ class AppStore(
         }
     }
 
+    suspend fun saveWhitelist(senders: List<String>) {
+        store.edit { it[WHITELIST] = senders.toSet() }
+    }
+
     /** null means "all senders enabled" (first run). */
     suspend fun enabledSenders(): Set<String>? = store.data.first()[ENABLED_SENDERS]
 
