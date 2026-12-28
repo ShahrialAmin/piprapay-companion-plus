@@ -4,90 +4,109 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.piprapay.companionplus.R
 
 /**
- * Design system: clean minimalist soft-surface fintech light mode.
- *  - Background pure white; cards flat tonal #F4F5F7 (no shadows, no borders)
- *  - Indigo #4F46E5 primary; stadium buttons (50% radius)
- *  - Emerald #22C55E status badges; slate text hierarchy (#111827 / #6B7280)
- *  - AMOLED / White overrides available in Settings.
+ * Merchant-passbook design language.
+ * Green-tinted money surfaces, ledger rows with hairline dividers,
+ * right-aligned tabular amounts. One type family: Plus Jakarta Sans.
  */
 enum class ThemeMode(val label: String) { AUTO("Auto (device)"), AMOLED("AMOLED black"), LIGHT("White") }
 
-// Core palette
-val Indigo = Color(0xFF4F46E5)
-val IndigoDark = Color(0xFF3730A3)
-val Emerald = Color(0xFF22C55E)
-val Charcoal = Color(0xFF111827)
-val Slate = Color(0xFF6B7280)
-val SurfaceSoft = Color(0xFFF4F5F7)
-val SurfaceSoftAlt = Color(0xFFF3F4F6)
-val Hairline = Color(0xFFE5E7EB)
-val ChipGray = Color(0xFFE5E7EB)
-val SwitchOff = Color(0xFFD1D5DB)
+// ── Palette ─────────────────────────────────────────────
+val Green = Color(0xFF005F3D)            // bottle green — primary actions, active states
+val GreenBright = Color(0xFF00B85C)      // signal green — success, synced badges
+val MintSurface = Color(0xFFF0F5F2)      // green-tinted paper for cards
+val MintSurfaceDeep = Color(0xFFE3EDE7)  // pressed/segmented container
+val Ink = Color(0xFF1A2E24)             // primary text — green-cast near-black
+val InkMuted = Color(0xFF5C6F64)        // secondary text, timestamps
+val HairlineColor = Color(0xFFD8E2DC)    // ledger dividers
+val FailRed = Color(0xFFD92D20)         // failed status only
+val Paper = Color(0xFFFFFFFF)           // screen background
+
+private val AppFont = FontFamily(Font(R.font.plus_jakarta_sans))
+
+private val AppTypography = Typography(
+    displaySmall = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 34.sp),
+    headlineSmall = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 24.sp),
+    titleLarge = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 20.sp),
+    titleMedium = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 16.sp),
+    titleSmall = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 14.sp),
+    bodyLarge = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Normal, fontSize = 16.sp),
+    bodyMedium = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Normal, fontSize = 14.sp),
+    bodySmall = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Normal, fontSize = 12.sp),
+    labelLarge = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 14.sp),
+    labelMedium = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Medium, fontSize = 12.sp),
+    labelSmall = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Medium, fontSize = 10.5.sp),
+)
 
 private val LightColors = lightColorScheme(
-    primary = Indigo,
+    primary = Green,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFEEF0FF),
-    onPrimaryContainer = IndigoDark,
-    secondary = Indigo,
-    onSecondary = Color.White,
-    background = Color.White,
-    onBackground = Charcoal,
-    surface = Color.White,
-    onSurface = Charcoal,
-    surfaceVariant = SurfaceSoft,
-    onSurfaceVariant = Slate,
-    surfaceContainer = SurfaceSoft,
-    surfaceContainerHigh = SurfaceSoftAlt,
-    surfaceContainerHighest = Color(0xFFEBECF0),
-    outline = Hairline,
-    outlineVariant = Hairline,
-    error = Color(0xFFE11D48),
+    primaryContainer = MintSurface,
+    onPrimaryContainer = Green,
+    background = Paper,
+    onBackground = Ink,
+    surface = Paper,
+    onSurface = Ink,
+    surfaceVariant = MintSurface,
+    onSurfaceVariant = InkMuted,
+    surfaceContainer = MintSurface,
+    surfaceContainerHigh = MintSurfaceDeep,
+    outline = HairlineColor,
+    error = FailRed,
     onError = Color.White,
 )
 
-private val AmoledColors = darkColorScheme(
-    primary = Color(0xFF818CF8),
-    onPrimary = Color.Black,
-    primaryContainer = Color(0xFF1E1B4B),
-    onPrimaryContainer = Color(0xFFC7D2FE),
-    background = Color.Black,
-    onBackground = Color(0xFFF3F4F6),
-    surface = Color.Black,
-    onSurface = Color(0xFFF3F4F6),
-    surfaceVariant = Color(0xFF121212),
-    onSurfaceVariant = Color(0xFF9CA3AF),
-    surfaceContainer = Color(0xFF0E0E0E),
-    surfaceContainerHigh = Color(0xFF161616),
-    outline = Color(0xFF262626),
-    error = Color(0xFFF87171),
+private val DarkColors = darkColorScheme(
+    primary = Color(0xFF6FDCA0),
+    onPrimary = Color(0xFF00291A),
+    primaryContainer = Color(0xFF0B3B28),
+    onPrimaryContainer = Color(0xFFB8F2D0),
+    background = Color(0xFF050807),
+    onBackground = Color(0xFFE4EDE8),
+    surface = Color(0xFF0A0F0C),
+    onSurface = Color(0xFFE4EDE8),
+    surfaceVariant = Color(0xFF15201A),
+    onSurfaceVariant = Color(0xFF93A69B),
+    surfaceContainer = Color(0xFF101913),
+    surfaceContainerHigh = Color(0xFF18241D),
+    outline = Color(0xFF24332B),
+    error = Color(0xFFFF8A80),
 )
 
-/** Fintech shapes: 16dp cards, 12dp segmented bars, stadium buttons. */
-val FintechShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(20.dp),
+val AppShapes = Shapes(
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(18.dp),
     extraLarge = RoundedCornerShape(24.dp),
 )
 
-/** Stadium/pill shape for primary buttons (50% corner radius). */
 val StadiumShape = RoundedCornerShape(50)
 
 @Composable
 fun PipraPayTheme(mode: ThemeMode = ThemeMode.AUTO, content: @Composable () -> Unit) {
     val colors = when (mode) {
-        ThemeMode.AMOLED -> AmoledColors
+        ThemeMode.AMOLED -> DarkColors
         ThemeMode.LIGHT -> LightColors
-        ThemeMode.AUTO -> if (isSystemInDarkTheme()) AmoledColors else LightColors
+        ThemeMode.AUTO -> if (isSystemInDarkTheme()) DarkColors else LightColors
     }
-    MaterialTheme(colorScheme = colors, shapes = FintechShapes, content = content)
+    MaterialTheme(
+        colorScheme = colors,
+        typography = AppTypography,
+        shapes = AppShapes,
+        content = content,
+    )
 }

@@ -10,37 +10,49 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.piprapay.companionplus.MainViewModel
 import com.piprapay.companionplus.data.QueuedSms
+import com.piprapay.companionplus.ui.theme.Green
+import com.piprapay.companionplus.ui.theme.HairlineColor
+import com.piprapay.companionplus.ui.theme.Ink
+import com.piprapay.companionplus.ui.theme.InkMuted
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val dayFormat = SimpleDateFormat("MMM d", Locale.getDefault())
+private val dayFormat = SimpleDateFormat("MMM d, HH:mm", Locale.getDefault())
 
-/** Totals per sender over all captured messages (All / Synced-only toggleable by the chips above). */
+/**
+ * Money summary — taste rule: "trace sums to rows; distinguish zero, missing
+ * and pending; never add unlike units." Every figure here comes from synced
+ * payments only, with the count and the most recent entry visible beside it.
+ */
 @Composable
 fun TotalsTab(viewModel: MainViewModel, modifier: Modifier = Modifier) {
     val messages by viewModel.recentMessages.collectAsStateWithLifecycle()
+    val syncedPayments = messages.filter { it.status == QueuedSms.STATUS_SYNCED && it.amount != null }
 
-    val syncedPayments = messages.filter { it.status == QueuedSms.STATUS_SYNCED }
-
-    data class Totals(val count: Int, val sum: Double)
+    data class SenderTotal(val count: Int, val sum: Double, val lastAt: Long?)
 
     val perSender = syncedPayments
-        .filter { it.amount != null }
         .groupBy { it.sender }
         .map { (sender, list) ->
-            sender to Totals(list.size, list.sumOf { it.amount!!.replace(",", "").toDoubleOrNull() ?: 0.0 })
+            sender to SenderTotal(
+                count = list.size,
+                sum = list.sumOf { it.amount!!.replace(",", "").toDoubleOrNull() ?: 0.0 },
+                lastAt = list.maxOfOrNull { it.timestamp },
+            )
         }
         .sortedByDescending { it.second.sum }
 
@@ -51,80 +63,69 @@ fun TotalsTab(viewModel: MainViewModel, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp)
     ) {
-        Text("Totals", style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(4.dp))
-        Text(
-            "Sum of successfully synced payments, per sender.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(16.dp))
-
-        Card(
-            Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-        ) {
-            Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                Text(
-                    "Total received",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-                Text(
-                    "৳ %,.2f".format(grand),
-                    style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-                Text(
-                    "$count payments synced",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-            }
+        // Headline figure — the one dominant number
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)) {
+            Text("Received", style = MaterialTheme.typography.bodySmall, color = InkMuted)
+            Text(
+                "৳%,.2f".format(grand),
+                style = MaterialTheme.typography.displaySmall,
+                color = Green,
+            )
+            Text(
+                "$count payments synced",
+                style = MaterialTheme.typography.bodyMedium,
+                color = InkMuted,
+            )
         }
-        Spacer(Modifier.height(16.dp))
 
+        // Per-sender ledger rows — sum traces to its count + last entry
         perSender.forEach { (sender, totals) ->
-            Card(
-                Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    Modifier.fillMaxWidth().padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Column {
-                        Text(sender, style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            "${totals.count} payments",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                Column(Modifier.weight(1f)) {
+                    Text(sender, style = MaterialTheme.typography.titleSmall, color = Ink)
                     Text(
-                        "৳ %,.2f".format(totals.sum),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        buildString {
+                            append("${totals.count} payments")
+                            totals.lastAt?.let { append(" · last ${dayFormat.format(Date(it))}") }
+                        },
+                        fontSize = 11.5.sp,
+                        color = InkMuted,
                     )
                 }
+                Text(
+                    "৳%,.2f".format(totals.sum),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Ink,
+                )
             }
+            HorizontalDivider(
+                color = HairlineColor,
+                thickness = 1.dp,
+                modifier = Modifier.padding(horizontal = 20.dp),
+            )
         }
 
         if (perSender.isEmpty()) {
+            Spacer(Modifier.height(40.dp))
             Text(
-                "No synced payments yet — totals appear after messages sync.",
+                "No synced payments yet — totals appear here after messages sync.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = InkMuted,
+                modifier = Modifier.padding(horizontal = 20.dp),
             )
         }
-        Spacer(Modifier.height(8.dp))
+
+        Spacer(Modifier.height(20.dp))
         Text(
-            "Computed ${dayFormat.format(Date())} · based on the last 200 captured messages",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            "Synced payments only · last 200 captured messages",
+            fontSize = 10.5.sp,
+            color = InkMuted,
+            modifier = Modifier.padding(horizontal = 20.dp),
         )
     }
 }

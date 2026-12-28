@@ -1,38 +1,45 @@
 package com.piprapay.companionplus.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.piprapay.companionplus.MainViewModel
 import com.piprapay.companionplus.UiState
-import com.piprapay.companionplus.data.AppLog
 import com.piprapay.companionplus.ui.icons.Iconsax
+import com.piprapay.companionplus.ui.theme.Green
+import com.piprapay.companionplus.ui.theme.HairlineColor
+import com.piprapay.companionplus.ui.theme.Ink
+import com.piprapay.companionplus.ui.theme.InkMuted
+import com.piprapay.companionplus.ui.theme.StadiumShape
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -42,9 +49,8 @@ import java.util.UUID
 private val simTime = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.US)
 
 /**
- * Test-payment composer: fills a real bKash-style message with custom data and
- * runs it through the exact capture→queue→upload pipeline. The TrxID is randomized
- * so the server treats each attempt as a new transaction.
+ * Test-payment composer — same pipeline as a real SMS (capture→queue→upload).
+ * TrxID randomized per visit so the server treats each attempt as new.
  */
 @Composable
 fun SimulateScreen(viewModel: MainViewModel, onClose: () -> Unit, modifier: Modifier = Modifier) {
@@ -63,48 +69,58 @@ fun SimulateScreen(viewModel: MainViewModel, onClose: () -> Unit, modifier: Modi
     val message = "You have received Tk $amount from $payer. " +
         "Fee Tk 0.00. Balance Tk 1,000.00. TrxID $generatedTrx at ${simTime.format(Date())}"
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Simulate payment") },
-                navigationIcon = {
-                    IconButton(onClick = onClose) {
-                        Icon(Iconsax.ArrowBack, contentDescription = "Back")
-                    }
-                },
-            )
-        },
-    ) { innerPadding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp)
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+    ) {
+        // Header
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            androidx.compose.material3.IconButton(onClick = onClose) {
+                Icon(Iconsax.ArrowBack, contentDescription = "Back", tint = Ink)
+            }
+            Spacer(Modifier.width(4.dp))
             Text(
-                "Composes a valid MFS message and pushes it through the same capture→queue→upload pipeline as a real SMS. Use it to test the server without waiting for a live payment.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                "Simulate payment",
+                style = MaterialTheme.typography.titleLarge,
+                color = Ink,
+                modifier = Modifier.weight(1f),
             )
-            Spacer(Modifier.height(16.dp))
+        }
+        HorizontalDivider(color = HairlineColor)
 
-            // Sender picker: plain stable DropdownMenu (no experimental API churn).
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
+            Text(
+                "Composes a valid payment message and runs it through the same pipeline as a real SMS — for testing the server end without a live payment.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = InkMuted,
+            )
+            Spacer(Modifier.height(18.dp))
+
+            // Sender picker — quiet dropdown (Iconsax arrow rotated)
             OutlinedTextField(
                 value = sender,
                 onValueChange = {},
                 readOnly = true,
                 label = { Text("Sender") },
                 trailingIcon = {
-                    IconButton(onClick = { senderMenu = true }) {
-                        Icon(Iconsax.ArrowBack, contentDescription = "Select sender")
+                    androidx.compose.material3.IconButton(onClick = { senderMenu = true }) {
+                        Icon(
+                            Iconsax.ArrowBack,
+                            contentDescription = "Select sender",
+                            tint = InkMuted,
+                            modifier = Modifier.rotate(270f),
+                        )
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
-            DropdownMenu(expanded = senderMenu, onDismissRequest = { senderMenu = false }) {
+            androidx.compose.material3.DropdownMenu(expanded = senderMenu, onDismissRequest = { senderMenu = false }) {
                 paired.whitelist.forEach { option ->
-                    DropdownMenuItem(
+                    androidx.compose.material3.DropdownMenuItem(
                         text = { Text(option) },
                         onClick = {
                             sender = option
@@ -130,23 +146,20 @@ fun SimulateScreen(viewModel: MainViewModel, onClose: () -> Unit, modifier: Modi
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(18.dp))
 
-            Text("Message preview", style = MaterialTheme.typography.labelMedium)
-            Spacer(Modifier.height(4.dp))
-            Surface(
-                shape = MaterialTheme.shapes.small,
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    message,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(12.dp),
-                )
-            }
-            Spacer(Modifier.height(16.dp))
+            Text("Preview", style = MaterialTheme.typography.labelMedium, color = InkMuted)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                message,
+                style = MaterialTheme.typography.bodySmall,
+                color = Ink,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(12.dp))
+                    .padding(14.dp),
+            )
+            Spacer(Modifier.height(18.dp))
 
             Button(
                 onClick = {
@@ -158,23 +171,21 @@ fun SimulateScreen(viewModel: MainViewModel, onClose: () -> Unit, modifier: Modi
                     }
                 },
                 enabled = !busy && amount.isNotBlank() && payer.isNotBlank(),
+                shape = StadiumShape,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(if (busy) "Sending…" else "Queue test payment") }
 
             result?.let {
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                Spacer(Modifier.height(10.dp))
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = Green)
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
             Text(
-                "TrxID $generatedTrx is randomized each visit so the server accepts it as a new transaction. Press Sync now (Messages) to upload immediately.",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                "A random TrxID keeps each attempt unique. Press Sync now on Payments to upload immediately.",
+                fontSize = 11.sp,
+                color = InkMuted,
             )
+            Spacer(Modifier.height(24.dp))
         }
     }
 }

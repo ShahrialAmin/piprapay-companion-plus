@@ -1,6 +1,7 @@
 package com.piprapay.companionplus.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,8 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -28,14 +27,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.piprapay.companionplus.UiState
-import com.piprapay.companionplus.ui.icons.Iconsax
-import com.piprapay.companionplus.ui.theme.Charcoal
-import com.piprapay.companionplus.ui.theme.Indigo
-import com.piprapay.companionplus.ui.theme.Slate
-import com.piprapay.companionplus.ui.theme.StadiumShape
-import com.piprapay.companionplus.ui.theme.SurfaceSoft
-import com.piprapay.companionplus.ui.theme.SwitchOff
+import com.piprapay.companionplus.ui.theme.Green
+import com.piprapay.companionplus.ui.theme.Ink
+import com.piprapay.companionplus.ui.theme.InkMuted
+import com.piprapay.companionplus.ui.theme.MintSurfaceDeep
 
+/**
+ * Sender ledger: one row per whitelisted sender with an inline switch.
+ * Quiet text header with a refresh action — no card chrome, no avatars.
+ */
 @Composable
 fun SendersTab(
     paired: UiState.Paired,
@@ -49,69 +49,79 @@ fun SendersTab(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Column(Modifier.weight(1f)) {
-                Text("Sender IDs", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Charcoal)
+                Text("Senders", style = MaterialTheme.typography.headlineSmall, color = Ink)
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    "Pulled from the server. Only enabled senders are captured.",
-                    fontSize = 12.sp,
-                    color = Slate,
+                    "Only enabled senders are captured and synced.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = InkMuted,
                 )
             }
-            IconButton(onClick = onRefresh) {
-                Icon(Iconsax.RefreshLeft, contentDescription = "Refresh senders from server", tint = Charcoal)
-            }
+            Text(
+                "Refresh",
+                style = MaterialTheme.typography.labelLarge,
+                color = Green,
+                modifier = Modifier.clickable { onRefresh() },
+            )
         }
-        Spacer(Modifier.height(16.dp))
 
-        // Cards list: soft tonal rows, 12dp gap, indigo switches
+        // Inline count line instead of card chrome
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "${enabled.size} of ${paired.whitelist.size} active",
+                fontSize = 12.sp,
+                color = InkMuted,
+                modifier = Modifier.weight(1f),
+            )
+        }
+
         paired.whitelist.forEach { sender ->
             val isOn = sender in enabled
-            androidx.compose.material3.Card(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = SurfaceSoft),
-                elevation = androidx.compose.material3.CardDefaults.cardElevation(defaultElevation = 0.dp),
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { onToggle(sender, !isOn) }
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-                    ) {
-                        Text(
-                            sender.take(1).uppercase(),
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
+                // Sender status dot — active = green, off = hollow
+                Box(
+                    Modifier
+                        .size(8.dp)
+                        .background(
+                            if (isOn) Green else MintSurfaceDeep,
+                            CircleShape,
                         )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        sender,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Charcoal,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = isOn,
-                        onCheckedChange = { onToggle(sender, it) },
-                        colors = SwitchDefaults.colors(
-                            checkedTrackColor = Indigo,
-                            checkedThumbColor = androidx.compose.ui.graphics.Color.White,
-                            uncheckedTrackColor = SwitchOff,
-                            uncheckedThumbColor = androidx.compose.ui.graphics.Color.White,
-                        ),
-                    )
-                }
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    sender,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = if (isOn) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (isOn) Ink else InkMuted,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(
+                    checked = isOn,
+                    onCheckedChange = { onToggle(sender, it) },
+                    colors = SwitchDefaults.colors(
+                        checkedTrackColor = Green,
+                        checkedThumbColor = androidx.compose.ui.graphics.Color.White,
+                        uncheckedTrackColor = MintSurfaceDeep,
+                        uncheckedThumbColor = androidx.compose.ui.graphics.Color.White,
+                    ),
+                )
             }
         }
+        Spacer(Modifier.height(20.dp))
     }
 }

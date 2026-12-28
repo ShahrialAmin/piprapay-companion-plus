@@ -1,20 +1,21 @@
 package com.piprapay.companionplus.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,8 +31,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.piprapay.companionplus.PairUi
+import com.piprapay.companionplus.ui.EyeIcon
+import com.piprapay.companionplus.ui.EyeOffIcon
 import com.piprapay.companionplus.ui.scanner.ScannerScreen
+import com.piprapay.companionplus.ui.theme.Green
+import com.piprapay.companionplus.ui.theme.Ink
+import com.piprapay.companionplus.ui.theme.InkMuted
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 
 @Composable
 fun PairScreen(pairUi: PairUi, onPair: (String, String) -> Unit, modifier: Modifier = Modifier) {
@@ -42,7 +51,7 @@ fun PairScreen(pairUi: PairUi, onPair: (String, String) -> Unit, modifier: Modif
     val haptics = LocalHapticFeedback.current
 
     if (scanning) {
-        androidx.activity.compose.BackHandler { scanning = false }
+        BackHandler { scanning = false }
         androidx.compose.material3.Surface(modifier = Modifier.fillMaxSize()) {
             ScannerScreen(
                 onDecoded = { text ->
@@ -65,32 +74,39 @@ fun PairScreen(pairUi: PairUi, onPair: (String, String) -> Unit, modifier: Modif
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp)
+            .imePadding()
+            .padding(horizontal = 24.dp)
     ) {
-        Text("PipraPay Companion+", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(64.dp))
+        // Brand block — one dominant type moment
         Text(
-            "Get the Base URL and One-Time Password from PipraPay admin → Devices → Connect Device. "
-                + "Pasting the full QR text (baseUrl----otp) into the OTP field also works.",
-            style = MaterialTheme.typography.bodyMedium
+            "PipraPay\nCompanion+",
+            style = MaterialTheme.typography.displaySmall,
+            color = Ink,
         )
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "Pair this device with your PipraPay server to start recording payments.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = InkMuted,
+        )
+        Spacer(Modifier.height(40.dp))
 
         OutlinedTextField(
             value = url,
             onValueChange = { url = it },
-            label = { Text("Server Base URL") },
+            label = { Text("Server URL") },
             placeholder = { Text("https://your-piprapay-server.com") },
             singleLine = true,
             enabled = !pairUi.busy,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next, keyboardType = KeyboardType.Uri),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = otp,
             onValueChange = { otp = it },
-            label = { Text("One-Time Password") },
+            label = { Text("One-time password") },
             singleLine = true,
             enabled = !pairUi.busy,
             visualTransformation = if (otpVisible) VisualTransformation.None else PasswordVisualTransformation(),
@@ -100,10 +116,11 @@ fun PairScreen(pairUi: PairUi, onPair: (String, String) -> Unit, modifier: Modif
                     Icon(
                         imageVector = if (otpVisible) EyeOffIcon else EyeIcon,
                         contentDescription = if (otpVisible) "Hide password" else "Show password",
+                        tint = InkMuted,
                     )
                 }
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(16.dp))
 
@@ -115,10 +132,10 @@ fun PairScreen(pairUi: PairUi, onPair: (String, String) -> Unit, modifier: Modif
                 pairUi.error.orEmpty(),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 12.dp)
+                modifier = Modifier.padding(top = 10.dp),
             )
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(20.dp))
 
         Button(
             onClick = {
@@ -126,17 +143,23 @@ fun PairScreen(pairUi: PairUi, onPair: (String, String) -> Unit, modifier: Modif
                 onPair(url, otp)
             },
             enabled = !pairUi.busy && url.isNotBlank() && otp.isNotBlank(),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Pair device")
-        }
-        Spacer(Modifier.height(8.dp))
-        androidx.compose.material3.OutlinedButton(
+            shape = com.piprapay.companionplus.ui.theme.StadiumShape,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Pair device") }
+        Spacer(Modifier.height(10.dp))
+        OutlinedButton(
             onClick = { scanning = true },
             enabled = !pairUi.busy,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Scan QR code")
-        }
+            shape = com.piprapay.companionplus.ui.theme.StadiumShape,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Scan QR code") }
+
+        Spacer(Modifier.height(28.dp))
+        Text(
+            "Get both values from PipraPay admin → Devices → Connect device.",
+            fontSize = 11.sp,
+            color = InkMuted,
+        )
+        Spacer(Modifier.height(32.dp))
     }
 }

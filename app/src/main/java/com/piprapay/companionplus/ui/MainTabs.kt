@@ -6,18 +6,23 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,7 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -43,13 +48,10 @@ import com.piprapay.companionplus.MainViewModel
 import com.piprapay.companionplus.UiState
 import com.piprapay.companionplus.sync.SyncService
 import com.piprapay.companionplus.ui.icons.Iconsax
-import com.piprapay.companionplus.ui.theme.Hairline
-import com.piprapay.companionplus.ui.theme.Slate
-
-private data class TabSpec(
-    val label: String,
-    val active: androidx.compose.ui.graphics.vector.ImageVector,
-)
+import com.piprapay.companionplus.ui.theme.Green
+import com.piprapay.companionplus.ui.theme.HairlineColor
+import com.piprapay.companionplus.ui.theme.Ink
+import com.piprapay.companionplus.ui.theme.InkMuted
 
 @Composable
 fun MainTabs(viewModel: MainViewModel, modifier: Modifier = Modifier) {
@@ -75,60 +77,57 @@ fun MainTabs(viewModel: MainViewModel, modifier: Modifier = Modifier) {
 
     var selectedTab by remember { mutableIntStateOf(0) }
 
-    val tabs = listOf(
-        TabSpec("Messages", Iconsax.MessageNotif),
-        TabSpec("Senders", Iconsax.ProfileCircle),
-        TabSpec("Totals", Iconsax.CardTick),
-        TabSpec("Settings", Iconsax.Setting2),
+    data class NavItem(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+    val nav = listOf(
+        NavItem("Payments", Iconsax.MessageNotif),
+        NavItem("Senders", Iconsax.ProfileCircle),
+        NavItem("Totals", Iconsax.CardTick),
+        NavItem("Settings", Iconsax.Setting2),
     )
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            // Bottom nav: white bar, thin top border, active = solid indigo fill + bold label.
             Column {
-                HorizontalDivider(color = Hairline, thickness = 1.dp)
+                HorizontalDivider(color = HairlineColor, thickness = 1.dp)
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .background(MaterialTheme.colorScheme.surface)
-                        .padding(vertical = 10.dp),
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    tabs.forEachIndexed { index, tab ->
+                    nav.forEachIndexed { index, item ->
                         val active = selectedTab == index
+                        val scale by animateFloatAsState(
+                            targetValue = if (active) 1.08f else 1f,
+                            animationSpec = tween(160),
+                            label = "navscale",
+                        )
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
                                 .weight(1f)
-                                .clickable { selectedTab = index },
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) { selectedTab = index },
                         ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
+                            Icon(
+                                imageVector = item.icon,
+                                contentDescription = item.label,
+                                tint = if (active) Green else InkMuted,
                                 modifier = Modifier
-                                    .size(48.dp)
-                                    .background(
-                                        color = if (active) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                        shape = CircleShape,
-                                    )
-                                    .border(
-                                        width = if (active) 0.dp else 1.5.dp,
-                                        color = if (active) Color.Transparent else Hairline,
-                                        shape = CircleShape,
-                                    ),
-                            ) {
-                                Icon(
-                                    imageVector = tab.active,
-                                    contentDescription = tab.label,
-                                    tint = if (active) Color.White else Slate,
-                                    modifier = Modifier.size(24.dp),
-                                )
-                            }
+                                    .size(22.dp)
+                                    .scale(scale),
+                            )
+                            Spacer(Modifier.height(3.dp))
                             Text(
-                                tab.label,
-                                fontSize = 11.sp,
+                                item.label,
+                                fontSize = 10.5.sp,
                                 fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                color = if (active) MaterialTheme.colorScheme.primary else Slate,
+                                color = if (active) Green else InkMuted,
                             )
                         }
                     }
@@ -136,31 +135,34 @@ fun MainTabs(viewModel: MainViewModel, modifier: Modifier = Modifier) {
             }
         },
     ) { innerPadding ->
-        Column(Modifier.padding(innerPadding)) {
-            when (selectedTab) {
-                0 -> MessagesTab(
-                    viewModel = viewModel,
-                    adminName = paired.adminName,
-                    permissionGranted = granted,
-                    onRequestPermissions = { permissionLauncher.launch(requiredPermissions()) },
-                    modifier = Modifier,
-                )
-                1 -> SendersTab(
-                    paired = paired,
-                    onToggle = viewModel::toggleSender,
-                    onRefresh = viewModel::refreshSenders,
-                    modifier = Modifier,
-                )
-                2 -> TotalsTab(viewModel, Modifier)
-                else -> SettingsTab(
-                    paired = paired,
-                    viewModel = viewModel,
-                    onUnpair = viewModel::unpair,
-                    onCaptureToggle = viewModel::setSyncEnabled,
-                    onThemeChange = viewModel::setThemeMode,
-                    currentTheme = viewModel.themeMode.collectAsStateWithLifecycle().value,
-                    modifier = Modifier,
-                )
+        Crossfade(
+            targetState = selectedTab,
+            animationSpec = tween(200),
+            label = "tabcontent",
+        ) { tab ->
+            Box(Modifier.fillMaxSize().padding(innerPadding)) {
+                when (tab) {
+                    0 -> MessagesTab(
+                        viewModel = viewModel,
+                        adminName = paired.adminName,
+                        permissionGranted = granted,
+                        onRequestPermissions = { permissionLauncher.launch(requiredPermissions()) },
+                    )
+                    1 -> SendersTab(
+                        paired = paired,
+                        onToggle = viewModel::toggleSender,
+                        onRefresh = viewModel::refreshSenders,
+                    )
+                    2 -> TotalsTab(viewModel)
+                    else -> SettingsTab(
+                        paired = paired,
+                        viewModel = viewModel,
+                        onUnpair = viewModel::unpair,
+                        onCaptureToggle = viewModel::setSyncEnabled,
+                        onThemeChange = viewModel::setThemeMode,
+                        currentTheme = viewModel.themeMode.collectAsStateWithLifecycle().value,
+                    )
+                }
             }
         }
     }
