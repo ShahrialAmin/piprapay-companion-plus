@@ -1,7 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M42,66 L52,76 L70,50" />
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Stylized "P" payment mark, white on brand green (safe-zone centered) -->
+    <group android:scaleX="0.5" android:scaleY="0.5" android:translateX="27" android:translateY="27">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M40.5,14 L61.5,14 C72.55,14 81.5,22.95 81.5,34 C81.5,45.05 72.55,54 61.5,54 L52,54 L52,90 C52,93.31 49.31,96 46,96 C42.69,96 40,93.31 40,90 L40,14 Z M52,26 L52,42 L61.5,42 C66.19,42 69.5,38.47 69.5,34 C69.5,29.53 66.19,26 61.5,26 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillAlpha="0.35"
+            android:pathData="M14,70 m6,0 a6,6 0 1 0 12,0 a6,6 0 1 0 -12,0" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillAlpha="0.35"
+            android:pathData="M88,26 m5,0 a5,5 0 1 0 10,0 a5,5 0 1 0 -10,0" />
+    </group>
 </vector>

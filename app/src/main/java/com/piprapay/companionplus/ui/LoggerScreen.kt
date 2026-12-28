@@ -9,9 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
+import com.piprapay.companionplus.ui.icons.Iconsax
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.piprapay.companionplus.data.AppLog
+import com.piprapay.companionplus.ui.icons.Iconsax
 
 /** Full-page in-app logger (opened from Settings → Advanced options). */
 @Composable
@@ -38,7 +37,7 @@ fun LoggerScreen(onClose: () -> Unit, modifier: Modifier = Modifier) {
                 title = { Text("Logger") },
                 navigationIcon = {
                     IconButton(onClick = onClose) {
-                        Icon(Icons.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Iconsax.ArrowBack, contentDescription = "Back")
                     }
                 },
                 actions = {

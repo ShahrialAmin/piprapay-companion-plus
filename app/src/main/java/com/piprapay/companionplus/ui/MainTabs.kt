@@ -6,43 +6,49 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.piprapay.companionplus.MainViewModel
 import com.piprapay.companionplus.UiState
 import com.piprapay.companionplus.sync.SyncService
+import com.piprapay.companionplus.ui.icons.Iconsax
+import com.piprapay.companionplus.ui.theme.Hairline
+import com.piprapay.companionplus.ui.theme.Slate
 
-private val tabIcons = listOf(
-    Icons.Filled.Email,
-    Icons.Filled.List,
-    Icons.Filled.ShoppingCart,
-    Icons.Filled.Settings,
+private data class TabSpec(
+    val label: String,
+    val active: androidx.compose.ui.graphics.vector.ImageVector,
 )
-private val tabLabels = listOf("Messages", "Senders", "Totals", "Settings")
 
 @Composable
 fun MainTabs(viewModel: MainViewModel, modifier: Modifier = Modifier) {
@@ -55,12 +61,10 @@ fun MainTabs(viewModel: MainViewModel, modifier: Modifier = Modifier) {
         ActivityResultContracts.RequestMultiplePermissions()
     ) { granted = hasCorePermissions(context) }
 
-    // Prompt once when the paired screen first shows, then start the persistent service.
     LaunchedEffect(paired.serverUrl) {
         if (!granted) permissionLauncher.launch(requiredPermissions())
     }
     LaunchedEffect(granted, paired.captureEnabled) {
-        // Service runs only when SMS reading is on AND permissions are granted.
         if (granted && paired.captureEnabled) {
             SyncService.start(context)
         } else if (!paired.captureEnabled) {
@@ -70,55 +74,93 @@ fun MainTabs(viewModel: MainViewModel, modifier: Modifier = Modifier) {
 
     var selectedTab by remember { mutableIntStateOf(0) }
 
+    val tabs = listOf(
+        TabSpec("Messages", Iconsax.MessageNotif),
+        TabSpec("Senders", Iconsax.ProfileCircle),
+        TabSpec("Totals", Iconsax.CardTick),
+        TabSpec("Settings", Iconsax.Setting2),
+    )
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
+            // Bottom nav: white bar, thin top border, active = solid indigo fill + bold label.
             Column {
-                if (!granted) {
-                    Text(
-                        "SMS permissions missing — capture disabled. Open Settings tab.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(start = 16.dp, bottom = 4.dp)
-                    )
-                }
-                TabRow(selectedTabIndex = selectedTab) {
-                    tabLabels.forEachIndexed { index, label ->
-                        Tab(
-                            selected = selectedTab == index,
-                            onClick = { selectedTab = index },
-                            text = { Text(label) },
-                            icon = { Icon(tabIcons[index], contentDescription = label) },
-                        )
+                HorizontalDivider(color = Hairline, thickness = 1.dp)
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surface)
+                        .padding(vertical = 10.dp),
+                ) {
+                    tabs.forEachIndexed { index, tab ->
+                        val active = selectedTab == index
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { selectedTab = index },
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .background(
+                                        color = if (active) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                        shape = CircleShape,
+                                    )
+                                    .border(
+                                        width = if (active) 0.dp else 1.5.dp,
+                                        color = if (active) Color.Transparent else Hairline,
+                                        shape = CircleShape,
+                                    ),
+                            ) {
+                                Icon(
+                                    imageVector = tab.active,
+                                    contentDescription = tab.label,
+                                    tint = if (active) Color.White else Slate,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                            Text(
+                                tab.label,
+                                fontSize = 11.sp,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                color = if (active) MaterialTheme.colorScheme.primary else Slate,
+                            )
+                        }
                     }
                 }
             }
-        }
+        },
     ) { innerPadding ->
-        when (selectedTab) {
-            0 -> MessagesTab(
-                viewModel = viewModel,
-                adminName = paired.adminName,
-                permissionGranted = granted,
-                onRequestPermissions = { permissionLauncher.launch(requiredPermissions()) },
-                modifier = Modifier.padding(innerPadding),
-            )
-            1 -> SendersTab(
-                paired = paired,
-                onToggle = viewModel::toggleSender,
-                onRefresh = viewModel::refreshSenders,
-                modifier = Modifier.padding(innerPadding),
-            )
-            2 -> TotalsTab(viewModel, Modifier.padding(innerPadding))
-            else -> SettingsTab(
-                paired = paired,
-                viewModel = viewModel,
-                onUnpair = viewModel::unpair,
-                onCaptureToggle = viewModel::setSyncEnabled,
-                onThemeChange = viewModel::setThemeMode,
-                currentTheme = viewModel.themeMode.collectAsStateWithLifecycle().value,
-                modifier = Modifier.padding(innerPadding),
-            )
+        Column(Modifier.padding(innerPadding)) {
+            when (selectedTab) {
+                0 -> MessagesTab(
+                    viewModel = viewModel,
+                    adminName = paired.adminName,
+                    permissionGranted = granted,
+                    onRequestPermissions = { permissionLauncher.launch(requiredPermissions()) },
+                    modifier = Modifier,
+                )
+                1 -> SendersTab(
+                    paired = paired,
+                    onToggle = viewModel::toggleSender,
+                    onRefresh = viewModel::refreshSenders,
+                    modifier = Modifier,
+                )
+                2 -> TotalsTab(viewModel, Modifier)
+                else -> SettingsTab(
+                    paired = paired,
+                    viewModel = viewModel,
+                    onUnpair = viewModel::unpair,
+                    onCaptureToggle = viewModel::setSyncEnabled,
+                    onThemeChange = viewModel::setThemeMode,
+                    currentTheme = viewModel.themeMode.collectAsStateWithLifecycle().value,
+                    modifier = Modifier,
+                )
+            }
         }
     }
 }

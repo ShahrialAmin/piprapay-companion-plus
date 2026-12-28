@@ -11,77 +11,76 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /**
- * Theme system:
- *  - AUTO (default): follows the device — dark => AMOLED black, light => white mode
- *  - AMOLED: pure black, permanent
- *  - LIGHT: white mode, permanent
- * Selection persists in DataStore; UI reads it through MainViewModel.themeMode.
+ * Design system: clean minimalist soft-surface fintech light mode.
+ *  - Background pure white; cards flat tonal #F4F5F7 (no shadows, no borders)
+ *  - Indigo #4F46E5 primary; stadium buttons (50% radius)
+ *  - Emerald #22C55E status badges; slate text hierarchy (#111827 / #6B7280)
+ *  - AMOLED / White overrides available in Settings.
  */
 enum class ThemeMode(val label: String) { AUTO("Auto (device)"), AMOLED("AMOLED black"), LIGHT("White") }
 
-private val RoyalBlue = Color(0xFF2D7DFF)
-
-private val AmoledColors = darkColorScheme(
-    primary = RoyalBlue,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFF0A2A5C),
-    onPrimaryContainer = Color(0xFFBAD4FF),
-    secondary = Color(0xFF5AA2FF),
-    background = Color.Black,
-    onBackground = Color(0xFFE8EAF0),
-    surface = Color.Black,
-    onSurface = Color(0xFFE8EAF0),
-    surfaceVariant = Color(0xFF111111),
-    onSurfaceVariant = Color(0xFF9AA3B5),
-    surfaceContainer = Color(0xFF0D0D0D),
-    surfaceContainerHigh = Color(0xFF141414),
-    outline = Color(0xFF262626),
-    error = Color(0xFFFF5A6E),
-)
-
-private val NavyDark = darkColorScheme(
-    primary = RoyalBlue,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFF0A2A5C),
-    onPrimaryContainer = Color(0xFFBAD4FF),
-    secondary = Color(0xFF5AA2FF),
-    background = Color(0xFF070B14),
-    onBackground = Color(0xFFE8EAF0),
-    surface = Color(0xFF0A0F1A),
-    onSurface = Color(0xFFE8EAF0),
-    surfaceVariant = Color(0xFF101828),
-    onSurfaceVariant = Color(0xFF8B95A8),
-    surfaceContainer = Color(0xFF0D1524),
-    surfaceContainerHigh = Color(0xFF121D33),
-    outline = Color(0xFF273248),
-    error = Color(0xFFFF5A6E),
-)
+// Core palette
+val Indigo = Color(0xFF4F46E5)
+val IndigoDark = Color(0xFF3730A3)
+val Emerald = Color(0xFF22C55E)
+val Charcoal = Color(0xFF111827)
+val Slate = Color(0xFF6B7280)
+val SurfaceSoft = Color(0xFFF4F5F7)
+val SurfaceSoftAlt = Color(0xFFF3F4F6)
+val Hairline = Color(0xFFE5E7EB)
+val ChipGray = Color(0xFFE5E7EB)
+val SwitchOff = Color(0xFFD1D5DB)
 
 private val LightColors = lightColorScheme(
-    primary = RoyalBlue,
+    primary = Indigo,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFDCE9FF),
-    onPrimaryContainer = Color(0xFF002B66),
-    secondary = Color(0xFF1B5FD0),
-    background = Color(0xFFF7F9FF),
-    onBackground = Color(0xFF11151E),
+    primaryContainer = Color(0xFFEEF0FF),
+    onPrimaryContainer = IndigoDark,
+    secondary = Indigo,
+    onSecondary = Color.White,
+    background = Color.White,
+    onBackground = Charcoal,
     surface = Color.White,
-    onSurface = Color(0xFF11151E),
-    surfaceVariant = Color(0xFFE4E9F4),
-    onSurfaceVariant = Color(0xFF4A5568),
-    surfaceContainer = Color(0xFFEEF2FA),
-    surfaceContainerHigh = Color(0xFFE4E9F4),
-    outline = Color(0xFFC4CCDD),
-    error = Color(0xFFC62828),
+    onSurface = Charcoal,
+    surfaceVariant = SurfaceSoft,
+    onSurfaceVariant = Slate,
+    surfaceContainer = SurfaceSoft,
+    surfaceContainerHigh = SurfaceSoftAlt,
+    surfaceContainerHighest = Color(0xFFEBECF0),
+    outline = Hairline,
+    outlineVariant = Hairline,
+    error = Color(0xFFE11D48),
+    onError = Color.White,
 )
 
-private val CompactShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(14.dp),
-    large = RoundedCornerShape(18.dp),
+private val AmoledColors = darkColorScheme(
+    primary = Color(0xFF818CF8),
+    onPrimary = Color.Black,
+    primaryContainer = Color(0xFF1E1B4B),
+    onPrimaryContainer = Color(0xFFC7D2FE),
+    background = Color.Black,
+    onBackground = Color(0xFFF3F4F6),
+    surface = Color.Black,
+    onSurface = Color(0xFFF3F4F6),
+    surfaceVariant = Color(0xFF121212),
+    onSurfaceVariant = Color(0xFF9CA3AF),
+    surfaceContainer = Color(0xFF0E0E0E),
+    surfaceContainerHigh = Color(0xFF161616),
+    outline = Color(0xFF262626),
+    error = Color(0xFFF87171),
+)
+
+/** Fintech shapes: 16dp cards, 12dp segmented bars, stadium buttons. */
+val FintechShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(20.dp),
     extraLarge = RoundedCornerShape(24.dp),
 )
+
+/** Stadium/pill shape for primary buttons (50% corner radius). */
+val StadiumShape = RoundedCornerShape(50)
 
 @Composable
 fun PipraPayTheme(mode: ThemeMode = ThemeMode.AUTO, content: @Composable () -> Unit) {
@@ -90,5 +89,5 @@ fun PipraPayTheme(mode: ThemeMode = ThemeMode.AUTO, content: @Composable () -> U
         ThemeMode.LIGHT -> LightColors
         ThemeMode.AUTO -> if (isSystemInDarkTheme()) AmoledColors else LightColors
     }
-    MaterialTheme(colorScheme = colors, shapes = CompactShapes, content = content)
+    MaterialTheme(colorScheme = colors, shapes = FintechShapes, content = content)
 }

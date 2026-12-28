@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -29,11 +26,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.piprapay.companionplus.MainViewModel
 import com.piprapay.companionplus.UiState
 import com.piprapay.companionplus.data.AppLog
+import com.piprapay.companionplus.ui.icons.Iconsax
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -70,7 +69,7 @@ fun SimulateScreen(viewModel: MainViewModel, onClose: () -> Unit, modifier: Modi
                 title = { Text("Simulate payment") },
                 navigationIcon = {
                     IconButton(onClick = onClose) {
-                        Icon(Icons.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Iconsax.ArrowBack, contentDescription = "Back")
                     }
                 },
             )
@@ -98,7 +97,7 @@ fun SimulateScreen(viewModel: MainViewModel, onClose: () -> Unit, modifier: Modi
                 label = { Text("Sender") },
                 trailingIcon = {
                     IconButton(onClick = { senderMenu = true }) {
-                        Icon(Icons.Filled.ArrowDropDown, contentDescription = "Select sender")
+                        Icon(Iconsax.ArrowDown, contentDescription = "Select sender")
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),

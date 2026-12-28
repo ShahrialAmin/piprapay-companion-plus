@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,6 +47,7 @@ import com.google.zxing.NotFoundException
 import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.HybridBinarizer
+import com.piprapay.companionplus.ui.icons.Iconsax
 import java.util.concurrent.Executors
 
 /**
@@ -89,7 +88,7 @@ fun ScannerScreen(onDecoded: (String) -> Unit, onClose: () -> Unit, modifier: Mo
             )
             IconButton(onClick = onClose, modifier = Modifier.align(Alignment.CenterEnd)) {
                 Icon(
-                    Icons.Filled.Close,
+                    Iconsax.CloseCircle,
                     contentDescription = "Close scanner",
                     tint = MaterialTheme.colorScheme.onBackground,
                 )

@@ -14,8 +14,8 @@ android {
         applicationId = "com.piprapay.companionplus"
         minSdk = 26
         targetSdk = 34
-        versionCode = 11
-        versionName = "0.10.0"
+        versionCode = 12
+        versionName = "0.11.0"
     }
 
     signingConfigs {
@@ -63,7 +63,6 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
-    implementation(libs.compose.icons.core)
     implementation(libs.compose.ui.tooling.preview)
     debugImplementation(libs.compose.ui.tooling)
     implementation(libs.room.runtime)

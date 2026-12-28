@@ -4,8 +4,10 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,18 +18,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -43,10 +38,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.piprapay.companionplus.MainViewModel
 import com.piprapay.companionplus.data.QueuedSms
+import com.piprapay.companionplus.ui.icons.Iconsax
+import com.piprapay.companionplus.ui.theme.Charcoal
+import com.piprapay.companionplus.ui.theme.Emerald
+import com.piprapay.companionplus.ui.theme.Slate
+import com.piprapay.companionplus.ui.theme.StadiumShape
+import com.piprapay.companionplus.ui.theme.SurfaceSoft
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -55,7 +58,6 @@ import java.util.Locale
 
 private val timeFormat = SimpleDateFormat("MMM d, yyyy HH:mm", Locale.getDefault())
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MessagesTab(
     viewModel: MainViewModel,
@@ -82,15 +84,18 @@ fun MessagesTab(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        // Header: greeting + admin (kept logic, new visual)
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
             Text(
                 greeting(),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 13.sp,
+                color = Slate,
             )
             Text(
                 adminName.ifEmpty { "Administrator" },
-                style = MaterialTheme.typography.headlineSmall,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                color = Charcoal,
             )
         }
 
@@ -99,60 +104,82 @@ fun MessagesTab(
                 Text(
                     "SMS permissions are required to capture payments.",
                     style = MaterialTheme.typography.bodyMedium,
+                    color = Charcoal,
                 )
                 Spacer(Modifier.height(8.dp))
-                Button(onClick = onRequestPermissions) { Text("Grant permissions") }
+                Button(onClick = onRequestPermissions, shape = StadiumShape) { Text("Grant permissions") }
             }
         } else {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                OutlinedButton(onClick = viewModel::importInbox, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Filled.Refresh, contentDescription = null)
+                androidx.compose.material3.OutlinedButton(
+                    onClick = viewModel::importInbox,
+                    shape = StadiumShape,
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = SurfaceSoft,
+                        contentColor = Charcoal,
+                    ),
+                ) {
+                    Icon(Iconsax.RefreshLeft, contentDescription = null, modifier = Modifier.height(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Import inbox")
+                    Text("Import inbox", fontSize = 13.sp)
                 }
-                Button(onClick = viewModel::syncNow, modifier = Modifier.weight(1f)) {
-                    Text("Sync now")
+                Button(onClick = viewModel::syncNow, shape = StadiumShape, modifier = Modifier.weight(1f)) {
+                    Text("Sync now", fontSize = 13.sp)
                 }
             }
         }
 
+        // Segmented pill filter bar: soft container, white active pill
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .background(SurfaceSoft, RoundedCornerShape(12.dp))
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            FilterChip(
-                selected = filter == "all",
-                onClick = { filter = "all" },
-                label = { Text("All · ${messages.size}") },
-            )
-            FilterChip(
-                selected = filter == "synced",
-                onClick = { filter = "synced" },
-                label = { Text("Synced · ${synced.size}") },
-            )
-            FilterChip(
-                selected = filter == "queued",
-                onClick = { filter = "queued" },
-                label = { Text("Queue · ${queued.size}") },
-            )
-            FilterChip(
-                selected = filter == "failed",
-                onClick = { filter = "failed" },
-                label = { Text("Failed · ${failed.size}") },
-            )
+            listOf(
+                "all" to ("All" to messages.size),
+                "synced" to ("Synced" to synced.size),
+                "queued" to ("Queue" to queued.size),
+                "failed" to ("Failed" to failed.size),
+            ).forEach { (key, label) ->
+                val active = filter == key
+                Text(
+                    "${label.first} · ${label.second}",
+                    fontSize = 12.sp,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                    color = if (active) Charcoal else Slate,
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(
+                            color = if (active) MaterialTheme.colorScheme.surface else androidx.compose.ui.graphics.Color.Transparent,
+                            shape = RoundedCornerShape(9.dp),
+                        )
+                        .clickable { filter = key }
+                        .padding(vertical = 8.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
         }
 
         if (filter == "failed" && failed.isNotEmpty()) {
-            OutlinedButton(
+            androidx.compose.material3.OutlinedButton(
                 onClick = viewModel::retryFailed,
+                shape = StadiumShape,
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = SurfaceSoft,
+                    contentColor = Charcoal,
+                ),
                 modifier = Modifier.padding(horizontal = 16.dp),
             ) {
-                Icon(Icons.Filled.Refresh, contentDescription = null)
+                Icon(Iconsax.RefreshLeft, contentDescription = null, modifier = Modifier.height(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Retry all failed")
+                Text("Retry all failed", fontSize = 13.sp)
             }
         }
 
@@ -162,19 +189,30 @@ fun MessagesTab(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Spacer(Modifier.height(48.dp))
-                Text("No messages here", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "No messages here",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Charcoal,
+                )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     if (messages.isEmpty())
                         "New payment SMS will appear here. Press Import inbox to fetch existing messages."
                     else
                         "Nothing matches this filter.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 13.sp,
+                    color = Slate,
                 )
             }
         } else {
-            LazyColumn(Modifier.fillMaxSize().weight(1f)) {
+            LazyColumn(
+                Modifier.fillMaxSize().weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                    start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp,
+                ),
+            ) {
                 items(visible, key = { it.id }) { sms ->
                     MessageCard(
                         sms = sms,
@@ -204,60 +242,71 @@ private fun greeting(): String {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MessageCard(sms: QueuedSms, onCopy: () -> Unit, modifier: Modifier = Modifier) {
-    val (icon, tint, label) = when (sms.status) {
-        QueuedSms.STATUS_SYNCED -> Triple(Icons.Filled.CheckCircle, MaterialTheme.colorScheme.primary, "Synced")
-        QueuedSms.STATUS_FAILED -> Triple(Icons.Filled.Warning, MaterialTheme.colorScheme.error, "Failed")
-        else -> Triple(Icons.Filled.DateRange, MaterialTheme.colorScheme.onSurfaceVariant, "Pending")
+    val (badgeBg, badgeText) = when (sms.status) {
+        QueuedSms.STATUS_SYNCED -> Emerald to "SYNCED"
+        QueuedSms.STATUS_FAILED -> androidx.compose.ui.graphics.Color(0xFFFEE2E2) to "FAILED"
+        else -> androidx.compose.ui.graphics.Color(0xFFE5E7EB) to "PENDING"
     }
+    val badgeColor = if (sms.status == QueuedSms.STATUS_FAILED) androidx.compose.ui.graphics.Color(0xFFB91C1C) else Color.White
 
-    Card(
+    // Soft tonal card: 16dp radius, zero elevation, no border (flat fintech surface)
+    androidx.compose.material3.Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
             .combinedClickable(onClick = {}, onLongClick = onCopy),
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shape = RoundedCornerShape(16.dp),
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = SurfaceSoft),
+        elevation = androidx.compose.material3.CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(imageVector = icon, contentDescription = label, tint = tint)
-                Spacer(Modifier.width(8.dp))
                 Text(
                     sms.sender,
-                    style = MaterialTheme.typography.titleSmall,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f),
                 )
-                Text(label, style = MaterialTheme.typography.labelMedium, color = tint)
+                // Status pill badge
+                Text(
+                    badgeText,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = badgeColor,
+                    modifier = Modifier
+                        .background(badgeBg, RoundedCornerShape(50))
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                )
             }
 
             sms.amount?.let {
-                Spacer(Modifier.height(8.dp))
-                Text("৳ $it", style = MaterialTheme.typography.headlineSmall)
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "৳ $it",
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Charcoal,
+                )
             }
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Field("From", sms.payerNumber ?: "—")
                 Field("TrxID", sms.trxId ?: "—")
                 Field("SIM", if (sms.simSlot == "0" || sms.simSlot.isBlank()) "—" else "SIM ${sms.simSlot}")
             }
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
             Text(
                 timeFormat.format(Date(sms.timestamp)),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 11.sp,
+                color = Slate,
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(6.dp))
             Text(
                 sms.message,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 12.sp,
+                color = Slate,
                 maxLines = 3,
             )
         }
@@ -267,11 +316,12 @@ private fun MessageCard(sms: QueuedSms, onCopy: () -> Unit, modifier: Modifier =
 @Composable
 private fun Field(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier) {
+        Text(label, fontSize = 10.sp, color = Slate)
         Text(
-            label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            value,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            color = Charcoal,
         )
-        Text(value, style = MaterialTheme.typography.bodyMedium)
     }
 }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Light mode chrome (values/ = default): white status bar icons stay dark. -->
+    <!-- Light fintech chrome: white window, dark status icons (matches the Compose light theme). -->
     <style name="Theme.CompanionPlus" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@android:color/white</item>
         <item name="android:statusBarColor">@android:color/white</item>
