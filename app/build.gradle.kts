@@ -8,7 +8,7 @@ plugins {
 android {
     namespace = "com.piprapay.companionplus"
     compileSdk = 37
-    compileSdkMinor = 0  // platforms;android-37.0 — Dec 2026 SDK uses minor-versioned platforms
+    compileSdkMinor = 1  // platforms;android-37.1 — Compose 1.13.x (BOM 2026.12.00) requires 37.1
 
     defaultConfig {
         applicationId = "com.piprapay.companionplus"
