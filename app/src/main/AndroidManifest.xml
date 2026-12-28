@@ -14,7 +14,12 @@
     <application
         android:label="PipraPay Companion+"
         android:icon="@mipmap/ic_launcher"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="true">
+        <!-- shortcut: cleartext http is needed to pair against LAN/self-hosted servers (Termux, local PHP).
+             Lock down via network-security-config when only https servers are used. -->
+
 
         <activity
             android:name=".MainActivity"

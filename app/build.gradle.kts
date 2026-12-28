@@ -14,8 +14,8 @@ android {
         applicationId = "com.piprapay.companionplus"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     buildTypes {
@@ -36,6 +36,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true  // BuildConfig.VERSION_NAME for the User-Agent / login payload
     }
 }
 

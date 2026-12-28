@@ -1,0 +1,114 @@
+package com.piprapay.companionplus.data
+
+import android.os.Build
+import com.piprapay.companionplus.BuildConfig
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.FormBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.util.concurrent.TimeUnit
+
+/** Server rejected or answered unexpectedly; message is safe to show in the UI. */
+class PairException(message: String) : Exception(message)
+
+/**
+ * Speaks the PipraPay companion protocol: form POSTs to the server ROOT
+ * (pp-adapter.php reads $_POST['action-companion'] before any admin path).
+ */
+class PipraPayApi {
+
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .build()
+
+    /** action-companion=login -> {status:"true", token} (pp-adapter.php:9154) */
+    suspend fun login(baseUrl: String, otp: String, deviceName: String): String =
+        withContext(Dispatchers.IO) {
+            val form = FormBody.Builder()
+                .add("action-companion", "login")
+                .add("onetimepassword", otp)
+                .add("name", deviceName)
+                .add("model", Build.MODEL ?: "unknown")
+                .add("android_level", Build.VERSION.SDK_INT.toString())
+                .add("app_version", BuildConfig.VERSION_NAME)
+                .build()
+            execute(baseUrl, form) { parseLoginResponse(it) }
+        }
+
+    /** action-companion=sms-transmit-sender -> {status:"true", senders:[...]} */
+    suspend fun senders(baseUrl: String, token: String): List<String> =
+        withContext(Dispatchers.IO) {
+            val form = FormBody.Builder()
+                .add("action-companion", "sms-transmit-sender")
+                .add("token", token)
+                .build()
+            execute(baseUrl, form) { parseSendersResponse(it) }
+        }
+
+    private fun <T> execute(baseUrl: String, form: FormBody, parse: (String) -> T): T {
+        val response = client.newCall(
+            Request.Builder()
+                .url(baseUrl)
+                .post(form)
+                .header("User-Agent", USER_AGENT)
+                .build()
+        ).execute()
+        response.use {
+            val body = it.body?.string().orEmpty()
+            if (!it.isSuccessful) throw PairException("HTTP ${it.code}: ${body.take(160)}")
+            return parse(body)
+        }
+    }
+
+    companion object {
+        const val USER_AGENT = "PipraPayCompanionPlus/"
+
+        fun normalizeUrl(raw: String): String {
+            val url = raw.trim().trimEnd('/')
+            if (url.isEmpty()) throw PairException("Server URL is empty")
+            if (!url.startsWith("http://") && !url.startsWith("https://"))
+                throw PairException("URL must start with http:// or https://")
+            return url
+        }
+
+        fun parseLoginResponse(body: String): String {
+            val obj = asObject(body)
+            if (obj.primitive("status") != "true") throw PairException(serverMessage(obj))
+            val token = obj.primitive("token").orEmpty()
+            if (token.isEmpty()) throw PairException("Server accepted pairing but returned an empty token")
+            return token
+        }
+
+        fun parseSendersResponse(body: String): List<String> {
+            val obj = asObject(body)
+            if (obj.primitive("status") != "true") throw PairException(serverMessage(obj))
+            val senders = try { obj["senders"]?.jsonArray?.map { it.jsonPrimitive.content } } catch (_: Exception) { null }
+            return senders ?: throw PairException("Sender whitelist missing from server response")
+        }
+
+        private fun asObject(body: String): JsonObject = try {
+            Json.parseToJsonElement(body).jsonObject
+        } catch (_: Exception) {
+            throw PairException("Server returned invalid JSON: ${body.take(120)}")
+        }
+
+        private fun JsonObject.primitive(key: String): String? = try {
+            this[key]?.jsonPrimitive?.contentOrNull
+        } catch (_: Exception) { null }
+
+        private fun serverMessage(obj: JsonObject): String =
+            listOf("title", "message")
+                .mapNotNull { obj.primitive(it) }
+                .filter { it.isNotBlank() }
+                .joinToString(" — ")
+                .ifEmpty { "Server rejected the request" }
+    }
+}
