@@ -62,9 +62,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _pairUi = MutableStateFlow(PairUi())
     val pairUi: StateFlow<PairUi> = _pairUi.asStateFlow()
 
-    val themeMode: StateFlow<ThemeMode> = flow {
-        emit(ThemeMode.valueOf(store.themeMode()))
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.AUTO)
+    // Hot flow from DataStore: theme changes apply instantly, no restart needed.
+    val themeMode: StateFlow<ThemeMode> = store.state
+        .map { runCatching { ThemeMode.valueOf(it.themeMode) }.getOrDefault(ThemeMode.AUTO) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.AUTO)
 
     fun setThemeMode(mode: ThemeMode) = viewModelScope.launch {
         store.setThemeMode(mode.name)

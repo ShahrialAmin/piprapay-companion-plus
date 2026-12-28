@@ -25,6 +25,7 @@ data class StoredState(
     val adminEmail: String,
     val enabledSenders: Set<String>?,  // null = all enabled (first run)
     val captureEnabled: Boolean,       // MASTER switch: capture + upload + heartbeat
+    val themeMode: String,             // AUTO / AMOLED / LIGHT
 )
 
 class AppStore(
@@ -41,6 +42,7 @@ class AppStore(
             adminEmail = p[ADMIN_EMAIL].orEmpty(),
             enabledSenders = p[ENABLED_SENDERS],
             captureEnabled = p[CAPTURE_ENABLED] ?: true,
+            themeMode = p[THEME_MODE] ?: "AUTO",
         )
     }
 
