@@ -145,6 +145,17 @@ fun MessagesTab(
             )
         }
 
+        if (filter == "failed" && failed.isNotEmpty()) {
+            OutlinedButton(
+                onClick = viewModel::retryFailed,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            ) {
+                Icon(Icons.Filled.Refresh, contentDescription = null)
+                Spacer(Modifier.width(6.dp))
+                Text("Retry all failed")
+            }
+        }
+
         if (visible.isEmpty()) {
             Column(
                 modifier = Modifier.fillMaxSize().padding(24.dp),

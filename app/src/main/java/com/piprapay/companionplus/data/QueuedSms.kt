@@ -54,6 +54,10 @@ interface SmsDao {
     @Query("UPDATE sms_queue SET status = 'failed' WHERE id = :id")
     suspend fun markFailed(id: Long)
 
+    /** Re-queues every failed message (server regex updated, token re-paired, etc). */
+    @Query("UPDATE sms_queue SET status = 'pending', attempts = 0 WHERE status = 'failed'")
+    suspend fun retryAllFailed(): Int
+
     /** Backfill: only rows the inbox scan actually added (ids > lastKnownId). */
     @Query("SELECT COUNT(*) FROM sms_queue WHERE id > :lastKnownId")
     suspend fun countAfter(lastKnownId: Long): Int

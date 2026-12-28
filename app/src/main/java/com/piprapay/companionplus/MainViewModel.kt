@@ -122,6 +122,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         SmsIngest.enqueueUpload(getApplication())
     }
 
+    /** Re-queues every failed message so the worker retries them with fresh logic. */
+    fun retryFailed() = viewModelScope.launch {
+        val n = AppGraph.database.smsDao().retryAllFailed()
+        AppLog.log("RETRY", "$n failed messages re-queued", AppLog.LEVEL_OK)
+        if (n > 0) SmsIngest.enqueueUpload(getApplication())
+    }
+
     /** Re-runs the inbox import; used by the manual "Import inbox" button. */
     fun importInbox() = viewModelScope.launch {
         val work = androidx.work.OneTimeWorkRequestBuilder<BackfillWorker>().build()
