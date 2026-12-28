@@ -87,6 +87,7 @@ fun MainTabs(viewModel: MainViewModel, modifier: Modifier = Modifier) {
         when (selectedTab) {
             0 -> MessagesTab(
                 viewModel = viewModel,
+                adminName = paired.adminName,
                 permissionGranted = granted,
                 onRequestPermissions = { permissionLauncher.launch(requiredPermissions()) },
                 modifier = Modifier.padding(innerPadding),

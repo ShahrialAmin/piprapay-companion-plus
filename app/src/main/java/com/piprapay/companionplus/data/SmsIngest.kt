@@ -20,6 +20,9 @@ object SmsIngest {
         val graph = AppGraph
         val whitelist = graph.store.whitelist() ?: return  // not paired yet
         val key = SenderAlias.normalize(sender, whitelist)
+        // Security: capture ONLY messages whose sender is in the server whitelist.
+        // Anything else (personal SMS, OTPs, promotions) never enters the app.
+        if (whitelist.none { it.lowercase() == key }) return
         val enabled = graph.store.enabledSenders()
         if (enabled != null && key !in enabled) return  // user disabled this sender
         val hash = MessageDigest.getInstance("SHA-256")

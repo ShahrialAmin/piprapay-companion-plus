@@ -42,6 +42,7 @@ fun PairScreen(pairUi: PairUi, onPair: (String, String) -> Unit, modifier: Modif
     val haptics = LocalHapticFeedback.current
 
     if (scanning) {
+        androidx.activity.compose.BackHandler { scanning = false }
         androidx.compose.material3.Surface(modifier = Modifier.fillMaxSize()) {
             ScannerScreen(
                 onDecoded = { text ->

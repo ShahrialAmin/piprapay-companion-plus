@@ -88,7 +88,11 @@ fun ScannerScreen(onDecoded: (String) -> Unit, onClose: () -> Unit, modifier: Mo
                 modifier = Modifier.align(Alignment.Center),
             )
             IconButton(onClick = onClose, modifier = Modifier.align(Alignment.CenterEnd)) {
-                Icon(Icons.Filled.Close, contentDescription = "Close scanner")
+                Icon(
+                    Icons.Filled.Close,
+                    contentDescription = "Close scanner",
+                    tint = MaterialTheme.colorScheme.onBackground,
+                )
             }
         }
 

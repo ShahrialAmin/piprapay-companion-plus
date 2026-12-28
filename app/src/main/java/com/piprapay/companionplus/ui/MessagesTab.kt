@@ -17,12 +17,18 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -30,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.piprapay.companionplus.MainViewModel
 import com.piprapay.companionplus.data.QueuedSms
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -38,13 +45,36 @@ private val timeFormat = SimpleDateFormat("MMM d, yyyy HH:mm", Locale.getDefault
 @Composable
 fun MessagesTab(
     viewModel: MainViewModel,
+    adminName: String,
     permissionGranted: Boolean,
     onRequestPermissions: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val messages by viewModel.recentMessages.collectAsStateWithLifecycle()
+    var filter by rememberSaveable { mutableStateOf("all") }
+
+    val synced = messages.filter { it.status == QueuedSms.STATUS_SYNCED }
+    val failed = messages.filter { it.status == QueuedSms.STATUS_FAILED }
+    val visible = when (filter) {
+        "synced" -> synced
+        "failed" -> failed
+        else -> messages
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
+        // Greeting header
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Text(
+                greeting(),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                adminName.ifEmpty { "Administrator" },
+                style = MaterialTheme.typography.headlineSmall,
+            )
+        }
+
         if (!permissionGranted) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                 Text(
@@ -56,7 +86,7 @@ fun MessagesTab(
             }
         } else {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 OutlinedButton(onClick = viewModel::importInbox, modifier = Modifier.weight(1f)) {
@@ -70,27 +100,62 @@ fun MessagesTab(
             }
         }
 
-        if (messages.isEmpty()) {
+        // Filter tabs with counts
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FilterChip(
+                selected = filter == "all",
+                onClick = { filter = "all" },
+                label = { Text("All · ${messages.size}") },
+            )
+            FilterChip(
+                selected = filter == "synced",
+                onClick = { filter = "synced" },
+                label = { Text("Synced · ${synced.size}") },
+            )
+            FilterChip(
+                selected = filter == "failed",
+                onClick = { filter = "failed" },
+                label = { Text("Failed · ${failed.size}") },
+            )
+        }
+
+        if (visible.isEmpty()) {
             Column(
                 modifier = Modifier.fillMaxSize().padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Spacer(Modifier.height(48.dp))
-                Text("No messages captured yet", style = MaterialTheme.typography.titleMedium)
+                Text("No messages here", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "New payment SMS will appear here. Press Import inbox to fetch existing messages.",
+                    if (messages.isEmpty())
+                        "New payment SMS will appear here. Press Import inbox to fetch existing messages."
+                    else
+                        "Nothing matches this filter.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
-                items(messages, key = { it.id }) { sms ->
+                items(visible, key = { it.id }) { sms ->
                     MessageCard(sms)
                 }
             }
         }
+    }
+}
+
+private fun greeting(): String {
+    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+    return when (hour) {
+        in 5..11 -> "Good morning"
+        in 12..16 -> "Good afternoon"
+        in 17..20 -> "Good evening"
+        else -> "Good night"
     }
 }
 
@@ -102,9 +167,9 @@ private fun MessageCard(sms: QueuedSms, modifier: Modifier = Modifier) {
         else -> Triple(Icons.Filled.DateRange, MaterialTheme.colorScheme.onSurfaceVariant, "Pending")
     }
 
-    androidx.compose.material3.Card(
+    Card(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-        colors = androidx.compose.material3.CardDefaults.cardColors(
+        colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
         ),
     ) {
