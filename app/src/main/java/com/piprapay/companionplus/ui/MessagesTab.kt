@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -157,7 +159,7 @@ fun MessagesTab(
                     modifier = Modifier
                         .weight(1f)
                         .background(
-                            color = if (active) MaterialTheme.colorScheme.surface else androidx.compose.ui.graphics.Color.Transparent,
+                            color = if (active) MaterialTheme.colorScheme.surface else Color.Transparent,
                             shape = RoundedCornerShape(9.dp),
                         )
                         .clickable { filter = key }
@@ -244,10 +246,10 @@ private fun greeting(): String {
 private fun MessageCard(sms: QueuedSms, onCopy: () -> Unit, modifier: Modifier = Modifier) {
     val (badgeBg, badgeText) = when (sms.status) {
         QueuedSms.STATUS_SYNCED -> Emerald to "SYNCED"
-        QueuedSms.STATUS_FAILED -> androidx.compose.ui.graphics.Color(0xFFFEE2E2) to "FAILED"
-        else -> androidx.compose.ui.graphics.Color(0xFFE5E7EB) to "PENDING"
+        QueuedSms.STATUS_FAILED -> Color(0xFFFEE2E2) to "FAILED"
+        else -> Color(0xFFE5E7EB) to "PENDING"
     }
-    val badgeColor = if (sms.status == QueuedSms.STATUS_FAILED) androidx.compose.ui.graphics.Color(0xFFB91C1C) else Color.White
+    val badgeColor = if (sms.status == QueuedSms.STATUS_FAILED) Color(0xFFB91C1C) else Color.White
 
     // Soft tonal card: 16dp radius, zero elevation, no border (flat fintech surface)
     androidx.compose.material3.Card(

@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.piprapay.companionplus.data.AppLog
-import com.piprapay.companionplus.ui.icons.Iconsax
 
 /** Full-page in-app logger (opened from Settings → Advanced options). */
 @Composable

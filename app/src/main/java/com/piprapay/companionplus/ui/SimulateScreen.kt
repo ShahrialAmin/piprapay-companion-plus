@@ -97,7 +97,7 @@ fun SimulateScreen(viewModel: MainViewModel, onClose: () -> Unit, modifier: Modi
                 label = { Text("Sender") },
                 trailingIcon = {
                     IconButton(onClick = { senderMenu = true }) {
-                        Icon(Iconsax.ArrowDown, contentDescription = "Select sender")
+                        Icon(Iconsax.ArrowBack, contentDescription = "Select sender")
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
