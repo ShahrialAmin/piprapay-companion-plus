@@ -13,8 +13,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -99,7 +99,7 @@ private fun MessageCard(sms: QueuedSms, modifier: Modifier = Modifier) {
     val (icon, tint, label) = when (sms.status) {
         QueuedSms.STATUS_SYNCED -> Triple(Icons.Filled.CheckCircle, MaterialTheme.colorScheme.primary, "Synced")
         QueuedSms.STATUS_FAILED -> Triple(Icons.Filled.Warning, MaterialTheme.colorScheme.error, "Failed")
-        else -> Triple(Icons.Filled.Schedule, MaterialTheme.colorScheme.onSurfaceVariant, "Pending")
+        else -> Triple(Icons.Filled.DateRange, MaterialTheme.colorScheme.onSurfaceVariant, "Pending")
     }
 
     androidx.compose.material3.Card(
