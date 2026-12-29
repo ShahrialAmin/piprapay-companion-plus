@@ -18,95 +18,100 @@ import androidx.compose.ui.unit.sp
 import com.piprapay.companionplus.R
 
 /**
- * Merchant-passbook design language.
- * Green-tinted money surfaces, ledger rows with hairline dividers,
- * right-aligned tabular amounts. One type family: Plus Jakarta Sans.
+ * PipraPay reference design system (extracted from the provided screenshots).
+ * Light-first; AMOLED retained as an override for the paired Settings screen.
  */
 enum class ThemeMode(val label: String) { AUTO("Auto (device)"), AMOLED("AMOLED black"), LIGHT("White") }
 
-// ── Palette ─────────────────────────────────────────────
-val Green = Color(0xFF005F3D)            // bottle green — primary actions, active states
-val GreenBright = Color(0xFF00B85C)      // signal green — success, synced badges
-val MintSurface = Color(0xFFF0F5F2)      // green-tinted paper for cards
-val MintSurfaceDeep = Color(0xFFE3EDE7)  // pressed/segmented container
-val Ink = Color(0xFF1A2E24)             // primary text — green-cast near-black
-val InkMuted = Color(0xFF5C6F64)        // secondary text, timestamps
-val HairlineColor = Color(0xFFD8E2DC)    // ledger dividers
-val FailRed = Color(0xFFD92D20)         // failed status only
-val Paper = Color(0xFFFFFFFF)           // screen background
+// ── Tokens (reference-extracted) ─────────────────────────
+val Primary        = Color(0xFF5844FB)   // screenshots: #5B49FD
+val PrimaryDark    = Color(0xFF4A36E0)
+val BgApp          = Color(0xFFF9F9F9)   // screen background
+val SurfaceCard    = Color(0xFFFFFFFF)   // cards / top bar
+val TextPrimary    = Color(0xFF111111)
+val TextSecondary  = Color(0xFF7F8DA0)
+val Success        = Color(0xFF22B11F)   // screenshots: #22B21F (STORED pills)
+val ErrorRed       = Color(0xFFFF5A5A)
+val PillGray       = Color(0xFFE9ECF2)   // neutral pill (Pending)
+val UsedBlue       = Color(0xFF5844FB)   // USED pill uses primary
+val OutlineIcon    = Color(0xFF9AA3B2)   // inactive nav / outline icons
+val Hairline       = Color(0xFFF0F0F3)
+val SwitchOff      = Color(0xFFD9DEE7)
+val Scrim          = Color(0x99666666)   // bottom-sheet backdrop (screenshots: #666)
 
-private val AppFont = FontFamily(Font(R.font.plus_jakarta_sans))
+private val Poppins = FontFamily(
+    Font(R.font.poppins_regular, FontWeight.Normal),
+    Font(R.font.poppins_medium, FontWeight.Medium),
+    Font(R.font.poppins_semibold, FontWeight.SemiBold),
+    Font(R.font.poppins_bold, FontWeight.Bold),
+)
 
 private val AppTypography = Typography(
-    displaySmall = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 34.sp),
-    headlineSmall = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 24.sp),
-    titleLarge = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 20.sp),
-    titleMedium = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 16.sp),
-    titleSmall = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 14.sp),
-    bodyLarge = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Normal, fontSize = 16.sp),
-    bodyMedium = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Normal, fontSize = 14.sp),
-    bodySmall = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Normal, fontSize = 12.sp),
-    labelLarge = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 14.sp),
-    labelMedium = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Medium, fontSize = 12.sp),
-    labelSmall = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Medium, fontSize = 10.5.sp),
+    displaySmall = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 32.sp),
+    headlineSmall = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 22.sp),
+    titleLarge = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.SemiBold, fontSize = 19.sp),
+    titleMedium = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.SemiBold, fontSize = 16.sp),
+    titleSmall = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.SemiBold, fontSize = 13.sp),
+    bodyLarge = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Normal, fontSize = 15.sp),
+    bodyMedium = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Normal, fontSize = 13.sp),
+    bodySmall = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Normal, fontSize = 11.sp),
+    labelLarge = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Medium, fontSize = 13.sp),
+    labelMedium = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Medium, fontSize = 11.sp),
+    labelSmall = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Medium, fontSize = 9.5.sp),
 )
 
 private val LightColors = lightColorScheme(
-    primary = Green,
+    primary = Primary,
     onPrimary = Color.White,
-    primaryContainer = MintSurface,
-    onPrimaryContainer = Green,
-    background = Paper,
-    onBackground = Ink,
-    surface = Paper,
-    onSurface = Ink,
-    surfaceVariant = MintSurface,
-    onSurfaceVariant = InkMuted,
-    surfaceContainer = MintSurface,
-    surfaceContainerHigh = MintSurfaceDeep,
-    outline = HairlineColor,
-    error = FailRed,
+    primaryContainer = Color(0xFFEFEFFE),
+    onPrimaryContainer = PrimaryDark,
+    background = BgApp,
+    onBackground = TextPrimary,
+    surface = SurfaceCard,
+    onSurface = TextPrimary,
+    surfaceVariant = Color(0xFFF4F5F9),
+    onSurfaceVariant = TextSecondary,
+    surfaceContainer = SurfaceCard,
+    surfaceContainerHigh = SurfaceCard,
+    outline = Hairline,
+    error = ErrorRed,
     onError = Color.White,
 )
 
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFF6FDCA0),
-    onPrimary = Color(0xFF00291A),
-    primaryContainer = Color(0xFF0B3B28),
-    onPrimaryContainer = Color(0xFFB8F2D0),
-    background = Color(0xFF050807),
-    onBackground = Color(0xFFE4EDE8),
-    surface = Color(0xFF0A0F0C),
-    onSurface = Color(0xFFE4EDE8),
-    surfaceVariant = Color(0xFF15201A),
-    onSurfaceVariant = Color(0xFF93A69B),
-    surfaceContainer = Color(0xFF101913),
-    surfaceContainerHigh = Color(0xFF18241D),
-    outline = Color(0xFF24332B),
-    error = Color(0xFFFF8A80),
+private val AmoledColors = darkColorScheme(
+    primary = Color(0xFF8B7CFF),
+    onPrimary = Color(0xFF0E0637),
+    primaryContainer = Color(0xFF231A5C),
+    onPrimaryContainer = Color(0xFFD9D4FF),
+    background = Color.Black,
+    onBackground = Color(0xFFEDEDF2),
+    surface = Color(0xFF0A0A0C),
+    onSurface = Color(0xFFEDEDF2),
+    surfaceVariant = Color(0xFF17171B),
+    onSurfaceVariant = Color(0xFF9AA3B2),
+    surfaceContainer = Color(0xFF101013),
+    surfaceContainerHigh = Color(0xFF16161A),
+    outline = Color(0xFF232329),
+    error = Color(0xFFFF8080),
 )
 
 val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
+    extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(14.dp),   // card radius — brief token
     large = RoundedCornerShape(18.dp),
     extraLarge = RoundedCornerShape(24.dp),
 )
 
+val SheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
 val StadiumShape = RoundedCornerShape(50)
 
 @Composable
 fun PipraPayTheme(mode: ThemeMode = ThemeMode.AUTO, content: @Composable () -> Unit) {
     val colors = when (mode) {
-        ThemeMode.AMOLED -> DarkColors
+        ThemeMode.AMOLED -> AmoledColors
         ThemeMode.LIGHT -> LightColors
-        ThemeMode.AUTO -> if (isSystemInDarkTheme()) DarkColors else LightColors
+        ThemeMode.AUTO -> if (isSystemInDarkTheme()) AmoledColors else LightColors
     }
-    MaterialTheme(
-        colorScheme = colors,
-        typography = AppTypography,
-        shapes = AppShapes,
-        content = content,
-    )
+    MaterialTheme(colorScheme = colors, typography = AppTypography, shapes = AppShapes, content = content)
 }
