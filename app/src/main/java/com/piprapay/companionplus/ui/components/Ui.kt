@@ -46,6 +46,19 @@ fun RefCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     }
 }
 
+/** Soft-tinted card (kept for screens not yet migrated to the reference design). */
+@Composable
+fun MintCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Column(Modifier.padding(16.dp)) { content() }
+    }
+}
+
 /** Solid pill status badge — STORED green, USED purple, PENDING gray, FAILED red. */
 @Composable
 fun StatusPill(status: String, modifier: Modifier = Modifier) {
