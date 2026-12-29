@@ -39,6 +39,17 @@ val Hairline       = Color(0xFFF0F0F3)
 val SwitchOff      = Color(0xFFD9DEE7)
 val Scrim          = Color(0x99666666)   // bottom-sheet backdrop (screenshots: #666)
 
+// Aliases kept for the not-yet-migrated screens (senders/totals/settings/
+// logger/pair still reference the passbook token names; they will be
+// redesigned after Payments approval).
+val Green = Primary
+val GreenBright = Success
+val Ink = TextPrimary
+val InkMuted = TextSecondary
+val HairlineColor = Hairline
+val MintSurface = Color(0xFFF4F5F9)
+val MintSurfaceDeep = Color(0xFFE9ECF2)
+
 private val Poppins = FontFamily(
     Font(R.font.poppins_regular, FontWeight.Normal),
     Font(R.font.poppins_medium, FontWeight.Medium),
