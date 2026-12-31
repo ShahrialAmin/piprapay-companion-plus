@@ -1,0 +1,127 @@
+package com.piprapay.companionplus.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.piprapay.companionplus.UiState
+import com.piprapay.companionplus.ui.miuix.MiuixCard
+import com.piprapay.companionplus.ui.miuix.MiuixDivider
+import com.piprapay.companionplus.ui.miuix.MiuixEmptyState
+import com.piprapay.companionplus.ui.miuix.MiuixIconButton
+import com.piprapay.companionplus.ui.miuix.MiuixLargeHeader
+import com.piprapay.companionplus.ui.miuix.MiuixSwitch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Contacts
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+
+/**
+ * Senders screen — large title with a spinning refresh icon action and one
+ * grouped card of whitelisted senders, each with a MIUIX switch.
+ */
+@Composable
+fun SendersTab(
+    paired: UiState.Paired,
+    onToggle: (String, Boolean) -> Unit,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val enabled = paired.enabledSenders ?: paired.whitelist.toSet()
+    val scope = rememberCoroutineScope()
+    var refreshing by remember { mutableStateOf(false) }
+
+    Column(modifier = modifier.fillMaxSize()) {
+        MiuixLargeHeader(
+            title = "Senders",
+            subtitle = if (refreshing) "Refreshing" else "${enabled.size} of ${paired.whitelist.size} active",
+            loadingSubtitle = refreshing,
+            trailing = {
+                MiuixIconButton(
+                    icon = MiuixIcons.Symbol.Refresh,
+                    contentDescription = "Refresh senders",
+                    loading = refreshing,
+                    onClick = {
+                        if (!refreshing) {
+                            refreshing = true
+                            onRefresh()
+                            scope.launch {
+                                delay(1500)
+                                refreshing = false
+                            }
+                        }
+                    },
+                )
+            },
+        )
+
+        if (paired.whitelist.isEmpty()) {
+            Box(
+                Modifier.fillMaxWidth().weight(1f).padding(horizontal = 20.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                MiuixEmptyState(
+                    icon = MiuixIcons.Symbol.Contacts,
+                    title = "No senders yet",
+                    subtitle = "Tap refresh to load the sender list.",
+                )
+            }
+        } else {
+            LazyColumn(
+                Modifier.fillMaxWidth().weight(1f),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 104.dp),
+            ) {
+                item {
+                    MiuixCard(contentPadding = PaddingValues(0.dp)) {
+                        paired.whitelist.forEachIndexed { index, sender ->
+                            val isOn = sender in enabled
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onToggle(sender, !isOn) }
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    sender,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = if (isOn) colors.onSurface else colors.onSurface.copy(alpha = 0.5f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                MiuixSwitch(
+                                    checked = isOn,
+                                    onCheckedChange = { onToggle(sender, it) },
+                                )
+                            }
+                            if (index < paired.whitelist.lastIndex) MiuixDivider()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Single-colour version for Android 13+ themed icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="12.47" android:translateY="15.44" android:scaleX="0.108" android:scaleY="0.108">
+        <group android:translateX="14" android:translateY="49" android:scaleX="0.92" android:scaleY="0.92">
+            <path
+                android:pathData="M369,136 L206.5,178.25 L288.5,332.5"
+                android:fillColor="#00000000"
+                android:strokeColor="#FFFFFF"
+                android:strokeWidth="54.5"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round" />
+            <path
+                android:pathData="M505.25,219 L339.5,242.25 L304,343"
+                android:fillColor="#00000000"
+                android:strokeColor="#FFFFFF"
+                android:strokeWidth="54.5"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round" />
+            <!-- Fish body with the dot (cx 431, cy 444.75, r 29.5) cut out as a hole for themed icons. -->
+            <path
+                android:fillType="evenOdd"
+                android:pathData="M320.75,323 C463.25,328 550.25,410 573,547.25 C513.5,576.5 463.5,588.5 382.5,588 C280.5,584.5 204.5,532.25 207.5,448 C207.5,382.75 261.5,334.75 320.75,323 Z M401.5,444.75 a29.5,29.5 0 1,0 59,0 a29.5,29.5 0 1,0 -59,0 Z"
+                android:fillColor="#FFFFFF" />
+        </group>
+        <path
+            android:pathData="M535,125 V205 M495,165 H575"
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="36"
+            android:strokeLineCap="round" />
+    </group>
+</vector>
