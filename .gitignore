@@ -1,7 +1,6 @@
 *.iml
 .gradle/
 build/
-local.properties
 .idea/
 .DS_Store
 captures/
@@ -13,6 +12,4 @@ captures/
 .kotlin/
 .cloud-attachments/
 *.apk
-Colors.class
 referance/
-.taste-skill/
