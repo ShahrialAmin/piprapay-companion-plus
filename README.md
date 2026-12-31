@@ -1,5 +1,3 @@
-# PipraPay Companion+
-
 <p align="center">
   <img src="piprapay-plus.svg" alt="PipraPay Companion+" width="140" />
 </p>
