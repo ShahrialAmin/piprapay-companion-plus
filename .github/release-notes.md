@@ -13,6 +13,14 @@ Android companion app for **PipraPay** that reads merchant payment SMS on the ph
 - **MIUIX-style design.** Clean HyperOS look with light and true-black AMOLED dark themes, animated tabs, status filters and a message popover.
 - **Built-in tools.** A 500-entry logger for support, and Simulate Payment to test your server end with a valid test SMS.
 
+## Changelog (v0.13.0)
+
+- **Icon highlight fix.** Active/selected icons no longer get an extra stroke or bold weight. Icons stay outline (default weight); active state is shown by color and the container (pill/chip) behind the icon.
+- **Stable signing key.** Release APKs are now signed with a permanent keystore stored as GitHub secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`). Every release shares one signature and installs as an in-place update.
+- **Version bump.** 0.12.0 (versionCode 13) → 0.13.0 (versionCode 14).
+- **README.** Icon rule updated to match the new highlight behavior; logo, badges, download table and CI notes retained.
+- **CI.** GitHub Actions builds debug + release APK and publishes a GitHub Release with both APKs and `SHA256SUMS.txt`.
+
 ## Why was this app made?
 
 PipraPay verifies MFS payments from the SMS that arrives on the merchant's phone. Before this app, that meant reading the SMS manually and entering the transaction (TrxID, amount, sender) on the PipraPay panel. That is slow, and it is easy to make a mistake.
