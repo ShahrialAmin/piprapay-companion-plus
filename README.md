@@ -1,6 +1,30 @@
 # PipraPay Companion+
 
+<p align="center">
+  <img src="piprapay-plus.svg" alt="PipraPay Companion+" width="140" />
+</p>
+
+<h1 align="center">PipraPay Companion+</h1>
+
+<p align="center">
+  <a href="https://github.com/ShahrialAmin/piprapay-companion-plus/releases/latest"><img src="https://img.shields.io/github/v/release/ShahrialAmin/piprapay-companion-plus?label=release" alt="Latest release" /></a>
+  <a href="https://github.com/ShahrialAmin/piprapay-companion-plus/actions/workflows/build.yml"><img src="https://github.com/ShahrialAmin/piprapay-companion-plus/actions/workflows/build.yml/badge.svg" alt="Build + Release APK" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/ShahrialAmin/piprapay-companion-plus" alt="MIT license" /></a>
+</p>
+
 Native Android companion app for [PipraPay](https://github.com/PipraPay/PipraPay) — captures MFS payment SMS (bKash, Nagad, Rocket, Upay, Tap, Cellfin, Ok Wallet, mCash, Pathao Pay, TeleCash, Ipay) on the device holding the merchant SIM and reliably delivers them to the PipraPay server's built-in companion API.
+
+No manual entry. The payment SMS reaches your PipraPay server within seconds. Free, open source (MIT), no ads, no analytics, no third-party server.
+
+## Why this app
+
+PipraPay checks MFS payments from the SMS on the merchant's phone. Without this app, the merchant reads the SMS and types the TrxID, amount and sender on the PipraPay panel. That is slow and easy to get wrong. This app turns the merchant phone into a dependable relay between the mobile wallet SMS and your PipraPay server.
+
+- **No missed payments.** Every whitelisted payment SMS is delivered, so orders match on time.
+- **No manual typing mistakes.** The app reads the amount and TrxID from the SMS.
+- **Works on MIUI/HyperOS.** Dual capture and WorkManager retries keep it alive.
+- **Clear status.** Pending, Stored, Synced or Failed for every SMS, plus a built-in logger.
+- **Private.** SMS go only to your own PipraPay server. Public servers must use HTTPS.
 
 Clean-room Kotlin implementation — no code from the Apon app or the AGPL-licensed official app. MIT licensed.
 
@@ -73,6 +97,17 @@ SMS_RECEIVED broadcast + inbox observer (dual capture, MIUI-proof)
 | `account-information` | Heartbeat (keeps Devices page "Connected") + admin identity |
 | `delete-sms-data` | Server-side purge (planned) |
 
+## Download
+
+Get the latest APK from [Releases](https://github.com/ShahrialAmin/piprapay-companion-plus/releases/latest):
+
+| File | What it is | Use it for |
+|---|---|---|
+| `PipraPay-CompanionPlus-vX.Y.Z.apk` | Release build (minified, optimized) | Daily use. |
+| `PipraPay-CompanionPlus-vX.Y.Z-debug.apk` | Debug build | Testing and reporting bugs. |
+
+`SHA256SUMS.txt` has the checksum of both files. Android 8.0 (API 26) or newer is required.
+
 ## Build
 
 ```bash
@@ -80,10 +115,16 @@ SMS_RECEIVED broadcast + inbox observer (dual capture, MIUI-proof)
 ./gradlew testDebugUnitTest   # 22 unit tests incl. server-contract pins
 ```
 
-CI builds on GitHub Actions (`.github/workflows/build.yml`): wrapper
-validation, JDK 17, Android SDK 37.2, signed release artifact. Every build
-shares one release signature (GitHub-secrets keystore) — new versions install
-as updates, no uninstall needed.
+CI runs on GitHub Actions (`.github/workflows/build.yml`): wrapper
+validation, JDK 17, Android SDK 37.2, debug + release APK, unit tests.
+
+- Push to `main` or open a PR: build and test, no release.
+- Push a `v*` tag or run the workflow by hand: build, then create or update a GitHub Release with both APKs and the notes in `.github/release-notes.md`.
+
+Every release shares one signature when the repository secrets
+`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` are set,
+so new versions install as updates without an uninstall. Without those secrets
+the workflow signs the release APK with a temporary key for that run only.
 
 ## Tech stack
 
