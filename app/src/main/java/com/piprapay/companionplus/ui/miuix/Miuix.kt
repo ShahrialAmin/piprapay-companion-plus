@@ -717,7 +717,7 @@ fun <T> MiuixSegmented(
                     ) {
                         val symbol = icon?.invoke(option)
                         if (symbol != null) {
-                            MiuixIcon(symbol, null, Modifier.size(15.dp), tint = itemFg, filled = active)
+                            MiuixIcon(symbol, null, Modifier.size(15.dp), tint = itemFg, filled = false)
                             Spacer(Modifier.width(5.dp))
                         }
                         Text(
@@ -1177,7 +1177,7 @@ fun MiuixNavigationBar(
                                     contentDescription = item.label,
                                     modifier = Modifier.size(21.dp),
                                     tint = tint,
-                                    filled = active,
+                                    filled = false,
                                 )
                                 if (active) {
                                     Spacer(Modifier.width(6.dp))

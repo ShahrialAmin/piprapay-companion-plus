@@ -1,4 +1,4 @@
-# PipraPay Companion+ v0.12.0
+# PipraPay Companion+ v0.13.0
 
 Android companion app for **PipraPay** that reads merchant payment SMS on the phone that holds the merchant SIM and sends them to your PipraPay server automatically.
 
@@ -38,8 +38,8 @@ PipraPay Companion+ closes that gap. It turns the merchant phone into a small, d
 
 | File | What it is | Use it for |
 |---|---|---|
-| `PipraPay-CompanionPlus-v0.12.0.apk` | Release build (minified, optimized) | Daily use. Smaller and faster. |
-| `PipraPay-CompanionPlus-v0.12.0-debug.apk` | Debug build | Testing and reporting bugs. |
+| `PipraPay-CompanionPlus-v0.13.0.apk` | Release build (minified, optimized) | Daily use. Smaller and faster. |
+| `PipraPay-CompanionPlus-v0.13.0-debug.apk` | Debug build | Testing and reporting bugs. |
 
 `SHA256SUMS.txt` contains the checksum of both files.
 
@@ -52,7 +52,7 @@ PipraPay Companion+ closes that gap. It turns the merchant phone into a small, d
 
 ## Build details
 
-- Version: 0.12.0 (versionCode 13)
+- Version: 0.13.0 (versionCode 14)
 - Package: `com.piprapay.companionplus`
 - Built with GitHub Actions on JDK 17 and Android SDK 37.2
 

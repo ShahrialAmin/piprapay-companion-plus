@@ -34,7 +34,7 @@ The whole UI uses a MIUIX (HyperOS) style design system written in Compose:
 - Large left-aligned page titles, soft-tinted status pills, big animated switches.
 - Brand colour `#5844FB` with a light grey background; dark mode is true black (AMOLED).
 - Theme modes: **Auto** (follows device), **Black**, **White**.
-- Icons use the official MIUIX variable symbol pack (`miuix-icons-symbol`, `MiuixIcons.Symbol.*`). One rule everywhere: **filled (max weight) = active / highlighted, outline (default weight) = normal / inactive** — bottom nav, filter tabs, status pills, chips and buttons follow it.
+- Icons use the official MIUIX variable symbol pack (`miuix-icons-symbol`, `MiuixIcons.Symbol.*`). One rule everywhere: **outline (default weight) = normal / inactive, filled (max weight) = status pills, error and success indicators only** — active / highlighted states are shown by color and the container (pill / chip) behind the icon, never by thickening the icon's stroke.
 - SIM slot is read from the inbox `sub_id` (subscription → slot) for both the observer and inbox import, so dual-SIM balance verification gets the real `1`/`2` slot.
 - Plain `http://` is accepted only for local/private hosts (LAN, Termux, emulator); public servers must use `https://`.
 - Motion: animated tab transitions, pressed-state scaling on buttons and cards, slide-in overlays, animated list items and an expanding message popover.
