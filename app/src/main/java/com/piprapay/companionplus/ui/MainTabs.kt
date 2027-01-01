@@ -28,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.piprapay.companionplus.MainViewModel
 import com.piprapay.companionplus.UiState
@@ -60,6 +61,13 @@ fun MainTabs(viewModel: MainViewModel, modifier: Modifier = Modifier) {
         } else if (!paired.captureEnabled) {
             SyncService.stop(context)
         }
+    }
+
+    // Probe the server the moment the app comes back to the foreground, so the
+    // status dot reflects reality immediately instead of up to 5 minutes later.
+    LifecycleResumeEffect(Unit) {
+        viewModel.probeServerNow()
+        onPauseOrDispose { }
     }
 
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }

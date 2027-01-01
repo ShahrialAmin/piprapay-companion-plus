@@ -172,6 +172,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (_sendersUi.value.error != null) _sendersUi.value = SendersUi()
     }
 
+    private var lastProbeAt = 0L
+
+    /**
+     * Immediate reachability probe — records whether the server is reachable right
+     * now. Called whenever the app comes back to the foreground so the status dot
+     * reflects reality instead of staying stale for up to 5 minutes. Throttled to
+     * one probe per 30 s.
+     */
+    fun probeServerNow() = viewModelScope.launch {
+        val now = System.currentTimeMillis()
+        if (now - lastProbeAt < 30_000) return@launch
+        lastProbeAt = now
+        val url = store.serverUrl() ?: return@launch
+        val token = store.token() ?: return@launch
+        val ok = runCatching { AppGraph.api.accountInformation(url, token) }.isSuccess
+        store.recordServerContact(ok)
+    }
+
     fun toggleSender(key: String, enabled: Boolean) = viewModelScope.launch {
         val current = store.enabledSenders()
         val whitelist = store.whitelist().orEmpty()

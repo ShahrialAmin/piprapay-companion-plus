@@ -7,6 +7,8 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -31,12 +33,56 @@ import kotlinx.coroutines.launch
 class SyncService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var connectivityManager: ConnectivityManager? = null
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
     override fun onCreate() {
         super.onCreate()
         ensureChannel()
         startInForeground("Connecting…")
         AppLog.log("SERVICE", "started — payment sync active", AppLog.LEVEL_INFO)
+        watchConnectivity()
+    }
+
+    /**
+     * Real-time connectivity: the moment the device loses its network, mark the
+     * server unreachable and update the notification — no waiting for the 5-minute
+     * tick. When the network returns, probe and drain the queue immediately.
+     */
+    private fun watchConnectivity() {
+        runCatching {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                override fun onLost(network: Network) {
+                    scope.launch {
+                        AppGraph.store.recordServerContact(false)
+                        updateNotification(false)
+                        AppLog.log("NETWORK", "device offline — payments will queue locally", AppLog.LEVEL_ERROR)
+                    }
+                }
+
+                override fun onAvailable(network: Network) {
+                    scope.launch {
+                        probeAndRecord()
+                        SmsIngest.enqueueUpload(this@SyncService)  // drain the queue right away
+                    }
+                }
+            }
+            cm.registerDefaultNetworkCallback(callback)
+            connectivityManager = cm
+            networkCallback = callback
+        }.onFailure {
+            AppLog.log("SERVICE", "connectivity monitor unavailable: ${it.message}", AppLog.LEVEL_INFO)
+        }
+    }
+
+    private suspend fun probeAndRecord() {
+        val store = AppGraph.store
+        val url = store.serverUrl() ?: return
+        val token = store.token() ?: return
+        val ok = runCatching { AppGraph.api.accountInformation(url, token) }.isSuccess
+        store.recordServerContact(ok)
+        updateNotification(ok)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -116,6 +162,9 @@ class SyncService : Service() {
     }
 
     override fun onDestroy() {
+        runCatching { networkCallback?.let { connectivityManager?.unregisterNetworkCallback(it) } }
+        networkCallback = null
+        connectivityManager = null
         scope.cancel()
         super.onDestroy()
     }

@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,6 +25,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +41,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,9 +61,8 @@ import com.piprapay.companionplus.ui.miuix.MiuixLargeHeader
 import com.piprapay.companionplus.ui.miuix.MiuixRow
 import com.piprapay.companionplus.ui.miuix.MiuixSectionLabel
 import com.piprapay.companionplus.ui.miuix.MiuixSegmented
-import com.piprapay.companionplus.ui.miuix.MiuixStatusPill
 import com.piprapay.companionplus.ui.miuix.MiuixSwitch
-import com.piprapay.companionplus.ui.miuix.PillTone
+import com.piprapay.companionplus.ui.theme.LocalMiuixExtras
 import com.piprapay.companionplus.ui.theme.ThemeMode
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
@@ -72,7 +76,6 @@ import top.yukonga.miuix.kmp.icon.symbol.Power
 import top.yukonga.miuix.kmp.icon.symbol.Profile
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Send
-import top.yukonga.miuix.kmp.icon.symbol.Signal
 
 /**
  * Settings screen — MIUIX grouped cards: profile, sync switch, device info,
@@ -154,37 +157,13 @@ fun SettingsTab(
             }
 
             // Device + server info
-            val reach = serverReachability(paired.serverLastOk, paired.serverLastTry)
             MiuixSectionLabel("DEVICE")
             MiuixCard(Modifier.padding(horizontal = 20.dp), contentPadding = PaddingValues(0.dp)) {
                 MiuixRow(
                     title = "Server",
                     subtitle = paired.serverUrl,
                     icon = MiuixIcons.Symbol.CloudService,
-                )
-                MiuixDivider()
-                MiuixRow(
-                    title = "Server status",
-                    subtitle = when (reach) {
-                        ServerReachability.ONLINE -> "Reachable — last check ${formatAgo(paired.serverLastOk)}"
-                        ServerReachability.OFFLINE -> "Unreachable — last check ${formatAgo(paired.serverLastTry)}"
-                        ServerReachability.UNKNOWN -> "No server contact recorded yet"
-                    },
-                    icon = MiuixIcons.Symbol.Signal,
-                    trailing = {
-                        MiuixStatusPill(
-                            text = when (reach) {
-                                ServerReachability.ONLINE -> "Online"
-                                ServerReachability.OFFLINE -> "Offline"
-                                ServerReachability.UNKNOWN -> "Unknown"
-                            },
-                            tone = when (reach) {
-                                ServerReachability.ONLINE -> PillTone.Success
-                                ServerReachability.OFFLINE -> PillTone.Error
-                                ServerReachability.UNKNOWN -> PillTone.Neutral
-                            },
-                        )
-                    },
+                    trailing = { ServerStatusDot(paired.serverLastOk, paired.serverLastTry) },
                 )
                 MiuixDivider()
                 MiuixRow(
@@ -323,6 +302,43 @@ fun SettingsTab(
                 onUnpair()
             },
             onDismiss = { confirmUnpair = false },
+        )
+    }
+}
+
+/**
+ * Small green/red/grey dot at the right end of the Server row. Tap it for a
+ * tooltip: Online/Offline + when the server was last checked.
+ */
+@Composable
+private fun ServerStatusDot(lastOk: Long, lastTry: Long) {
+    val extras = LocalMiuixExtras.current
+    val colors = MaterialTheme.colorScheme
+    val reach = serverReachability(lastOk, lastTry)
+    var expanded by remember { mutableStateOf(false) }
+    val dotColor = when (reach) {
+        ServerReachability.ONLINE -> extras.success
+        ServerReachability.OFFLINE -> colors.error
+        ServerReachability.UNKNOWN -> colors.onSurfaceVariant
+    }
+    val tip = when (reach) {
+        ServerReachability.ONLINE -> "Online — last check ${formatAgo(lastOk)}"
+        ServerReachability.OFFLINE -> "Offline — last check ${formatAgo(lastTry)}"
+        ServerReachability.UNKNOWN -> "No server contact recorded yet"
+    }
+    Box(
+        Modifier
+            .size(30.dp)
+            .semantics { contentDescription = tip }
+            .clickable { expanded = true },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(12.dp).clip(CircleShape).background(dotColor))
+    }
+    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenuItem(
+            text = { Text(tip, style = MaterialTheme.typography.bodyMedium) },
+            onClick = { expanded = false },
         )
     }
 }
