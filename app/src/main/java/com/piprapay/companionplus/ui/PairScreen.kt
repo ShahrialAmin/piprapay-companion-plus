@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -56,6 +56,7 @@ import com.piprapay.companionplus.ui.miuix.MiuixIcon
 import com.piprapay.companionplus.ui.miuix.MiuixIconButton
 import com.piprapay.companionplus.ui.miuix.MiuixTextField
 import com.piprapay.companionplus.ui.scanner.ScannerScreen
+import com.piprapay.companionplus.ui.theme.InnerShape
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Error1
 import top.yukonga.miuix.kmp.icon.symbol.Hide
@@ -118,7 +119,7 @@ fun PairScreen(pairUi: PairUi, onPair: (String, String) -> Unit, modifier: Modif
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .imePadding()
-                        .padding(horizontal = 24.dp),
+                        .padding(horizontal = 20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Spacer(Modifier.height(64.dp))
@@ -176,7 +177,7 @@ fun PairScreen(pairUi: PairUi, onPair: (String, String) -> Unit, modifier: Modif
                             Modifier
                                 .fillMaxWidth()
                                 .padding(top = 12.dp)
-                                .clip(RoundedCornerShape(16.dp))
+                                .clip(InnerShape)
                                 .background(colors.errorContainer)
                                 .padding(horizontal = 14.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,

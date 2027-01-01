@@ -12,6 +12,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -373,8 +374,12 @@ private fun ServerStatusDot(lastOk: Long, lastTry: Long, failKind: String, onChe
             }
             Popup(
                 alignment = Alignment.TopEnd,
-                offset = IntOffset(0, with(LocalDensity.current) { 27.dp.roundToPx() }),
+                offset = IntOffset(0, with(LocalDensity.current) { 13.dp.roundToPx() }),
             ) {
+                // A Popup window CLIPS anything drawn outside its content bounds —
+                // the outer padding gives the shadow real room to render, so the
+                // card floats above the page instead of blending into it.
+                Box(Modifier.padding(14.dp)) {
                 Column(
                     Modifier
                         .widthIn(max = 300.dp)
@@ -384,9 +389,10 @@ private fun ServerStatusDot(lastOk: Long, lastTry: Long, failKind: String, onChe
                             scaleX = s
                             scaleY = s
                         }
-                        .shadow(8.dp, CardShape, clip = false, ambientColor = extras.cardShadow, spotColor = extras.cardShadow)
+                        .shadow(12.dp, CardShape, clip = false, ambientColor = extras.cardShadow, spotColor = extras.cardShadow.copy(alpha = 0.35f))
                         .clip(CardShape)
                         .background(colors.surface)
+                        .border(1.dp, colors.onSurface.copy(alpha = 0.10f), CardShape)
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -428,6 +434,7 @@ private fun ServerStatusDot(lastOk: Long, lastTry: Long, failKind: String, onChe
                             )
                         }
                     }
+                }
                 }
             }
         }

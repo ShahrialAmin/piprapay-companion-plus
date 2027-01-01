@@ -56,6 +56,7 @@ class SyncService : Service() {
             val callback = object : ConnectivityManager.NetworkCallback() {
                 override fun onLost(network: Network) {
                     scope.launch {
+                        AppGraph.store.setDeviceOnline(false)
                         val url = AppGraph.store.serverUrl()
                         if (url != null && !urlNeedsDeviceNetwork(url)) {
                             // Loopback server (localhost/emulator host) — it may still be
@@ -71,6 +72,7 @@ class SyncService : Service() {
 
                 override fun onAvailable(network: Network) {
                     scope.launch {
+                        AppGraph.store.setDeviceOnline(true)
                         probeAndRecord()
                         SmsIngest.enqueueUpload(this@SyncService)  // drain the queue right away
                     }
@@ -129,7 +131,9 @@ class SyncService : Service() {
             store.saveAdmin(admin.fullname, admin.email)
             reachable = true
         } catch (_: Exception) { /* liveness is best-effort; WorkManager covers retries */ }
-        val deviceOffline = !reachable && !hasDeviceNetwork() && urlNeedsDeviceNetwork(url)
+        val hasNet = hasDeviceNetwork()
+        val deviceOffline = !reachable && !hasNet && urlNeedsDeviceNetwork(url)
+        store.setDeviceOnline(hasNet)
         store.recordServerContact(reachable, deviceOffline)
         if (reachable) {
             // Auto-refresh the whitelist so admin edits show up without a manual refresh.

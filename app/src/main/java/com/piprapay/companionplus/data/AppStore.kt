@@ -30,6 +30,7 @@ data class StoredState(
     val serverLastOk: Long,            // epoch millis of last successful server contact (0 = never)
     val serverLastTry: Long,           // epoch millis of last server contact attempt (0 = never)
     val serverFailKind: String,        // "" = last attempt ok, "device" = no network for it, "server" = server unreachable
+    val deviceOnline: Boolean,         // does the device currently have any network interface
 )
 
 class AppStore(
@@ -50,6 +51,7 @@ class AppStore(
             serverLastOk = p[SERVER_LAST_OK] ?: 0L,
             serverLastTry = p[SERVER_LAST_TRY] ?: 0L,
             serverFailKind = p[SERVER_FAIL_KIND] ?: "",
+            deviceOnline = p[DEVICE_ONLINE] ?: true,
         )
     }
 
@@ -118,6 +120,11 @@ class AppStore(
         }
     }
 
+    /** Records whether the device currently has any network interface. */
+    suspend fun setDeviceOnline(online: Boolean) {
+        store.edit { it[DEVICE_ONLINE] = online }
+    }
+
     suspend fun clear() = store.edit { it.clear() }
 
     companion object {
@@ -133,5 +140,6 @@ class AppStore(
         private val SERVER_LAST_OK = longPreferencesKey("server_last_ok")
         private val SERVER_LAST_TRY = longPreferencesKey("server_last_try")
         private val SERVER_FAIL_KIND = stringPreferencesKey("server_fail_kind")
+        private val DEVICE_ONLINE = booleanPreferencesKey("device_online")
     }
 }

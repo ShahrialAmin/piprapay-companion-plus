@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
@@ -58,6 +58,7 @@ import com.piprapay.companionplus.ui.miuix.MiuixButton
 import com.piprapay.companionplus.ui.miuix.MiuixButtonStyle
 import com.piprapay.companionplus.ui.miuix.MiuixIcon
 import com.piprapay.companionplus.ui.miuix.MiuixTopBar
+import com.piprapay.companionplus.ui.theme.DialogShape
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Photos
 import top.yukonga.miuix.kmp.icon.symbol.Scan
@@ -101,7 +102,7 @@ fun ScannerScreen(onDecoded: (String) -> Unit, onClose: () -> Unit, modifier: Mo
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
                 .height(440.dp)
-                .clip(RoundedCornerShape(28.dp))
+                .clip(DialogShape)
                 .background(colors.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
@@ -137,6 +138,13 @@ fun ScannerScreen(onDecoded: (String) -> Unit, onClose: () -> Unit, modifier: Mo
             Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            Text(
+                "Align the QR code inside the frame",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(bottom = 14.dp),
+            )
             MiuixButton(
                 text = "Pick from gallery",
                 icon = MiuixIcons.Symbol.Photos,
@@ -147,36 +155,43 @@ fun ScannerScreen(onDecoded: (String) -> Unit, onClose: () -> Unit, modifier: Mo
     }
 }
 
-/** Corner brackets only (no full square) with a small centre plus over the camera view. */
+/**
+ * MIUIX scanner frame: four scrim strips dim everything outside the scan
+ * window (the camera preview is an AndroidView, so BlendMode.Clear could not
+ * composite over it), then brand-coloured corner brackets mark the target.
+ */
 @Composable
 private fun ScanFrameOverlay(modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
     Canvas(modifier) {
         val side = minOf(size.width, size.height) * 0.62f
         val left = (size.width - side) / 2f
         val top = (size.height - side) / 2f
+        val right = left + side
+        val bottom = top + side
         val arm = side * 0.16f
         val sw = 4.dp.toPx()
-        val tint = Color.White
-        fun line(x1: Float, y1: Float, x2: Float, y2: Float, color: Color = tint) =
-            drawLine(color, Offset(x1, y1), Offset(x2, y2), sw, cap = StrokeCap.Round)
+        val scrim = Color.Black.copy(alpha = 0.45f)
 
-        // Four corner angles
+        // Dim strips around the window — no overlaps, window stays clear.
+        drawRect(scrim, topLeft = Offset.Zero, size = Size(size.width, top))
+        drawRect(scrim, topLeft = Offset(0f, bottom), size = Size(size.width, size.height - bottom))
+        drawRect(scrim, topLeft = Offset.Zero, size = Size(left, bottom - top))
+        drawRect(scrim, topLeft = Offset(right, top), size = Size(size.width - right, bottom - top))
+
+        val tint = colors.primary
+        fun line(x1: Float, y1: Float, x2: Float, y2: Float) =
+            drawLine(tint, Offset(x1, y1), Offset(x2, y2), sw, cap = StrokeCap.Round)
+
+        // Four corner brackets
         line(left, top, left + arm, top)
         line(left, top, left, top + arm)
-        line(left + side, top, left + side - arm, top)
-        line(left + side, top, left + side, top + arm)
-        line(left, top + side, left + arm, top + side)
-        line(left, top + side, left, top + side - arm)
-        line(left + side, top + side, left + side - arm, top + side)
-        line(left + side, top + side, left + side, top + side - arm)
-
-        // Centre plus
-        val cx = size.width / 2f
-        val cy = size.height / 2f
-        val plusArm = 11.dp.toPx()
-        val plusTint = Color.White.copy(alpha = 0.92f)
-        line(cx - plusArm, cy, cx + plusArm, cy, plusTint)
-        line(cx, cy - plusArm, cx, cy + plusArm, plusTint)
+        line(right, top, right - arm, top)
+        line(right, top, right, top + arm)
+        line(left, bottom, left + arm, bottom)
+        line(left, bottom, left, bottom - arm)
+        line(right, bottom, right - arm, bottom)
+        line(right, bottom, right, bottom - arm)
     }
 }
 

@@ -41,6 +41,7 @@ sealed interface UiState {
         val serverLastOk: Long,   // epoch millis of last successful server contact (0 = never)
         val serverLastTry: Long,  // epoch millis of last server contact attempt (0 = never)
         val serverFailKind: String, // "" | "device" | "server" — why the last contact failed
+        val deviceOnline: Boolean,  // device has a network interface right now
     ) : UiState
 }
 
@@ -69,7 +70,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 UiState.Paired(
                     s.serverUrl, s.deviceName, s.whitelist, s.adminName, s.adminEmail,
                     s.enabledSenders, s.captureEnabled, s.serverLastOk, s.serverLastTry,
-                    s.serverFailKind,
+                    s.serverFailKind, s.deviceOnline,
                 )
             else UiState.Unpaired
         }
@@ -106,6 +107,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val senders = api.senders(normalizedUrl, token)
                 store.save(normalizedUrl, token, senders, deviceName)
                 store.recordServerContact(true)  // pairing succeeded — server is reachable
+                store.setDeviceOnline(true)
                 // Import the existing inbox so historical payments are captured too.
                 androidx.work.WorkManager.getInstance(getApplication()).enqueueUniqueWork(
                     "inbox-backfill",
@@ -183,6 +185,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (url != null && !deviceHasNetwork() && urlNeedsDeviceNetwork(url)) {
             AppLog.log("SENDERS", "refresh skipped — device offline", AppLog.LEVEL_ERROR)
             store.recordServerContact(false, deviceOffline = true)
+            store.setDeviceOnline(false)
             result("No internet — can't reach the server", isError = true)
             return@launch
         }
@@ -223,9 +226,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         lastProbeAt = now
         val url = store.serverUrl() ?: return@launch
         val token = store.token() ?: return@launch
+        val online = deviceHasNetwork()
+        store.setDeviceOnline(online)
         // No network interface AND a non-loopback server -> certainly unreachable;
         // skip the doomed HTTP call. Loopback (localhost) servers are always probed.
-        if (!deviceHasNetwork() && urlNeedsDeviceNetwork(url)) {
+        if (!online && urlNeedsDeviceNetwork(url)) {
             store.recordServerContact(false, deviceOffline = true)
             return@launch
         }

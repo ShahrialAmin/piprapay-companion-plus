@@ -53,6 +53,7 @@ import com.piprapay.companionplus.UiState
 import com.piprapay.companionplus.data.QueuedSms
 import com.piprapay.companionplus.data.ServerReachability
 import com.piprapay.companionplus.data.serverReachability
+import com.piprapay.companionplus.ui.miuix.AppToast
 import com.piprapay.companionplus.ui.miuix.BrandMark
 import com.piprapay.companionplus.ui.miuix.MiuixButton
 import com.piprapay.companionplus.ui.miuix.MiuixButtonStyle
@@ -226,12 +227,21 @@ fun HomeTab(
             )
         }
 
-        // Server-outage label for the action-row pill — specific about WHO is
-        // unreachable (the device's internet, or the server itself).
+        // Action-row pill: RED when the SERVER is unreachable (text says why),
+        // AMBER when only the device lost internet but a local server is still
+        // reachable (e.g. localhost with Wi-Fi off).
         val pairedState = uiState as? UiState.Paired
-        val offlineLabel = pairedState
-            ?.takeIf { serverReachability(it.serverLastOk, it.serverLastTry) == ServerReachability.OFFLINE }
-            ?.let { if (it.serverFailKind == "device") "No internet" else "Server offline" }
+        val offlinePill = pairedState?.let { s ->
+            val serverDown =
+                serverReachability(s.serverLastOk, s.serverLastTry) == ServerReachability.OFFLINE
+            when {
+                serverDown && s.serverFailKind == "device" ->
+                    Triple("No internet", PillTone.Error, MiuixIcons.Symbol.Error1)
+                serverDown -> Triple("Server offline", PillTone.Error, MiuixIcons.Symbol.Error1)
+                !s.deviceOnline -> Triple("No internet", PillTone.Warning, MiuixIcons.Symbol.Signal)
+                else -> null
+            }
+        }
 
         // Collapsible search bar — opens with a slide + fade, closes back to the icon
         LaunchedEffect(searching) {
@@ -335,11 +345,11 @@ fun HomeTab(
             }
             // Offline status sits at the right end of this row (under the filter
             // tabs, beside the action chips) — it costs no extra vertical space.
-            offlineLabel?.let { label ->
+            offlinePill?.let { (label, tone, icon) ->
                 MiuixStatusPill(
                     text = label,
-                    tone = PillTone.Error,
-                    icon = MiuixIcons.Symbol.Error1,
+                    tone = tone,
+                    icon = icon,
                     modifier = Modifier.align(Alignment.CenterEnd),
                 )
             }
@@ -405,7 +415,7 @@ fun HomeTab(
                             onCopy = {
                                 clipboard.setPrimaryClip(ClipData.newPlainText("SMS", sms.message))
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                scope.launch { snackbar.showSnackbar("Message copied") }
+                                scope.launch { snackbar.showSnackbar(AppToast("Message copied", PillTone.Success)) }
                             },
                             modifier = Modifier.animateItem(),
                         )
@@ -434,7 +444,7 @@ fun HomeTab(
             onDismiss = { popoverSms = null },
             onCopy = {
                 clipboard.setPrimaryClip(ClipData.newPlainText("SMS", sms.message))
-                scope.launch { snackbar.showSnackbar("Message copied") }
+                scope.launch { snackbar.showSnackbar(AppToast("Message copied", PillTone.Success)) }
             },
         )
     }
