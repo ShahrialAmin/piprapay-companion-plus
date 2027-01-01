@@ -14,7 +14,7 @@
 
     <application
         android:name=".App"
-        android:label="PipraPay Companion+"
+        android:label="${appName}"
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/Theme.CompanionPlus"
         android:allowBackup="false"
