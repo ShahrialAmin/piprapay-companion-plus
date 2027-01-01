@@ -65,6 +65,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -98,7 +99,6 @@ import com.piprapay.companionplus.ui.theme.DialogShape
 import com.piprapay.companionplus.ui.theme.LocalMiuixExtras
 import com.piprapay.companionplus.ui.theme.MiuixFontFamily
 import com.piprapay.companionplus.ui.theme.StadiumShape
-import kotlinx.coroutines.flow.State
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Error1
 import top.yukonga.miuix.kmp.icon.symbol.Info
