@@ -9,10 +9,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -39,12 +40,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.piprapay.companionplus.BuildConfig
@@ -63,6 +67,8 @@ import com.piprapay.companionplus.ui.miuix.MiuixRow
 import com.piprapay.companionplus.ui.miuix.MiuixSectionLabel
 import com.piprapay.companionplus.ui.miuix.MiuixSegmented
 import com.piprapay.companionplus.ui.miuix.MiuixSwitch
+import com.piprapay.companionplus.ui.theme.CardShape
+import com.piprapay.companionplus.ui.theme.InnerShape
 import com.piprapay.companionplus.ui.theme.LocalMiuixExtras
 import com.piprapay.companionplus.ui.theme.ThemeMode
 import kotlinx.coroutines.delay
@@ -330,57 +336,82 @@ private fun ServerStatusDot(lastOk: Long, lastTry: Long, onCheckNow: () -> Unit)
         ServerReachability.OFFLINE -> colors.error
         ServerReachability.UNKNOWN -> colors.onSurfaceVariant
     }
-    val tip = when (reach) {
-        ServerReachability.ONLINE -> "Online — last check ${formatAgo(lastOk)}"
-        ServerReachability.OFFLINE -> "Offline — last check ${formatAgo(lastTry)}"
-        ServerReachability.UNKNOWN -> "No server contact recorded yet"
+    val statusWord = when (reach) {
+        ServerReachability.ONLINE -> "Online"
+        ServerReachability.OFFLINE -> "Offline"
+        ServerReachability.UNKNOWN -> "Not checked"
+    }
+    val subLine = when (reach) {
+        ServerReachability.ONLINE -> "Last checked ${formatAgo(lastOk)}"
+        ServerReachability.OFFLINE -> "Last checked ${formatAgo(lastTry)}"
+        ServerReachability.UNKNOWN -> "Tap Check now to test the connection"
     }
     Box(
         Modifier
             .size(30.dp)
-            .semantics { contentDescription = tip }
+            .semantics { contentDescription = "$statusWord — $subLine" }
             .clickable { expanded = !expanded },
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(12.dp).clip(CircleShape).background(dotColor))
         if (expanded) {
-            // A rounded popup card — the old M3 DropdownMenu read as a square
-            // board against the pill-shaped MIUIX design. Auto-hides after 4 s;
-            // tapping outside or the dot again dismisses it.
-            Popup(alignment = Alignment.TopEnd) {
-                LaunchedEffect(Unit) {
-                    delay(4_000)
-                    expanded = false
-                }
-                Row(
+            // MIUIX rich tooltip — same idiom as MessagePopover: inverse-surface
+            // card in CardShape, fade + scale pop-in, floats below the dot,
+            // auto-hides after 4 s, tap-outside dismisses. No Material widgets.
+            val pop = remember { Animatable(0f) }
+            LaunchedEffect(Unit) {
+                pop.animateTo(1f, tween(200))
+                delay(4_000)
+                expanded = false
+            }
+            Popup(
+                alignment = Alignment.TopEnd,
+                offset = IntOffset(0, with(LocalDensity.current) { 27.dp.roundToPx() }),
+            ) {
+                Column(
                     Modifier
-                        .clip(RoundedCornerShape(14.dp))
+                        .graphicsLayer {
+                            alpha = pop.value
+                            val s = 0.92f + 0.08f * pop.value
+                            scaleX = s
+                            scaleY = s
+                        }
+                        .clip(CardShape)
                         .background(colors.inverseSurface)
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                 ) {
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(dotColor))
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        tip,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.inverseOnSurface,
-                        maxLines = 2,
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        "Check now",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.inversePrimary,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable {
-                                expanded = false
-                                onCheckNow()
-                            }
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(dotColor))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            statusWord,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.inverseOnSurface,
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            subLine,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.inverseOnSurface.copy(alpha = 0.72f),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            "Check now",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.inversePrimary,
+                            modifier = Modifier
+                                .clip(InnerShape)
+                                .clickable {
+                                    expanded = false
+                                    onCheckNow()
+                                }
+                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
                 }
             }
         }

@@ -226,24 +226,14 @@ fun HomeTab(
             )
         }
 
-        // Server-outage hint: the queue keeps working offline — say so, instead of
-        // letting the app look broken while payments silently pile up as Pending.
+        // Server-outage hint: one simple MIUIX pill. The queued/sync explanation
+        // lives in the notification and the Settings status tooltip, not here.
         val pairedState = uiState as? UiState.Paired
         if (pairedState != null &&
             serverReachability(pairedState.serverLastOk, pairedState.serverLastTry) == ServerReachability.OFFLINE
         ) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)) {
                 MiuixStatusPill(text = "Server offline", tone = PillTone.Error)
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    "Payments are queued — they sync automatically",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),  // wraps to 2 lines — full message stays visible
-                )
             }
         }
 
