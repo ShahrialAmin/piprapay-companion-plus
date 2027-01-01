@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -42,6 +43,8 @@ import top.yukonga.miuix.kmp.icon.symbol.Refresh
  *
  * Refresh state is owned by the ViewModel's [SendersUi]: the spinner follows the
  * real request, and failures surface as a snackbar instead of being swallowed.
+ * The snackbar floats ABOVE the bottom nav bar — as the last child of a Column
+ * it rendered behind the bar and was invisible.
  */
 @Composable
 fun SendersTab(
@@ -66,69 +69,78 @@ fun SendersTab(
         }
     }
 
-    Column(modifier = modifier.fillMaxSize()) {
-        MiuixLargeHeader(
-            title = "Senders",
-            subtitle = if (sendersUi.busy) "Refreshing" else "${enabled.size} of ${paired.whitelist.size} active",
-            loadingSubtitle = sendersUi.busy,
-            trailing = {
-                MiuixIconButton(
-                    icon = MiuixIcons.Symbol.Refresh,
-                    contentDescription = "Refresh senders",
-                    loading = sendersUi.busy,
-                    onClick = onRefresh,
-                )
-            },
-        )
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            MiuixLargeHeader(
+                title = "Senders",
+                subtitle = if (sendersUi.busy) "Refreshing" else "${enabled.size} of ${paired.whitelist.size} active",
+                loadingSubtitle = sendersUi.busy,
+                trailing = {
+                    MiuixIconButton(
+                        icon = MiuixIcons.Symbol.Refresh,
+                        contentDescription = "Refresh senders",
+                        loading = sendersUi.busy,
+                        onClick = onRefresh,
+                    )
+                },
+            )
 
-        if (paired.whitelist.isEmpty()) {
-            Box(
-                Modifier.fillMaxWidth().weight(1f).padding(horizontal = 20.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                MiuixEmptyState(
-                    icon = MiuixIcons.Symbol.Contacts,
-                    title = "No senders yet",
-                    subtitle = if (sendersUi.busy) "Refreshing…" else "Tap refresh to load the sender list.",
-                )
-            }
-        } else {
-            LazyColumn(
-                Modifier.fillMaxWidth().weight(1f),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 104.dp),
-            ) {
-                item {
-                    MiuixCard(contentPadding = PaddingValues(0.dp)) {
-                        paired.whitelist.forEachIndexed { index, sender ->
-                            val isOn = sender in enabled
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickable { onToggle(sender, !isOn) }
-                                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    sender,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = if (isOn) colors.onSurface else colors.onSurface.copy(alpha = 0.5f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Spacer(Modifier.width(12.dp))
-                                MiuixSwitch(
-                                    checked = isOn,
-                                    onCheckedChange = { onToggle(sender, it) },
-                                )
+            if (paired.whitelist.isEmpty()) {
+                Box(
+                    Modifier.fillMaxWidth().weight(1f).padding(horizontal = 20.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    MiuixEmptyState(
+                        icon = MiuixIcons.Symbol.Contacts,
+                        title = "No senders yet",
+                        subtitle = if (sendersUi.busy) "Refreshing…" else "Tap refresh to load the sender list.",
+                    )
+                }
+            } else {
+                LazyColumn(
+                    Modifier.fillMaxWidth().weight(1f),
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 104.dp),
+                ) {
+                    item {
+                        MiuixCard(contentPadding = PaddingValues(0.dp)) {
+                            paired.whitelist.forEachIndexed { index, sender ->
+                                val isOn = sender in enabled
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onToggle(sender, !isOn) }
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        sender,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = if (isOn) colors.onSurface else colors.onSurface.copy(alpha = 0.5f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Spacer(Modifier.width(12.dp))
+                                    MiuixSwitch(
+                                        checked = isOn,
+                                        onCheckedChange = { onToggle(sender, it) },
+                                    )
+                                }
+                                if (index < paired.whitelist.lastIndex) MiuixDivider()
                             }
-                            if (index < paired.whitelist.lastIndex) MiuixDivider()
                         }
                     }
                 }
             }
         }
 
-        MiuixSnackbarHost(hostState = snackbar)
+        MiuixSnackbarHost(
+            hostState = snackbar,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(bottom = 92.dp),
+        )
     }
 }

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -181,7 +182,8 @@ fun HomeTab(
         }
     }
 
-    Column(modifier.fillMaxSize()) {
+    Box(modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
         // Header: logo, greeting + admin name, sync icon button
         Row(
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp),
@@ -416,7 +418,17 @@ fun HomeTab(
                 }
             }
         }
-        MiuixSnackbarHost(hostState = snackbar)
+        }
+        // Snackbar floats ABOVE the bottom nav bar — as the last child of a Column
+        // it rendered behind the bar and was invisible.
+        MiuixSnackbarHost(
+            hostState = snackbar,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(bottom = 92.dp),
+        )
     }
 
     popoverSms?.let { sms ->
