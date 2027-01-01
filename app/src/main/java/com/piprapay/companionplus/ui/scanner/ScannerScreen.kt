@@ -5,7 +5,10 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Outline
 import android.net.Uri
+import android.view.View
+import android.view.ViewOutlineProvider
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
@@ -41,6 +44,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -158,40 +162,43 @@ fun ScannerScreen(onDecoded: (String) -> Unit, onClose: () -> Unit, modifier: Mo
 /**
  * MIUIX scanner frame: four scrim strips dim everything outside the scan
  * window (the camera preview is an AndroidView, so BlendMode.Clear could not
- * composite over it), then brand-coloured corner brackets mark the target.
+ * composite over it), then white corner brackets mark the target. All edges
+ * are pixel-aligned integers — fractional float edges left hairline seams
+ * between the strips, which read as a misaligned frame.
  */
 @Composable
 private fun ScanFrameOverlay(modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
     Canvas(modifier) {
-        val side = minOf(size.width, size.height) * 0.62f
-        val left = (size.width - side) / 2f
-        val top = (size.height - side) / 2f
+        val side = (minOf(size.width, size.height) * 0.62f).toInt()
+        val left = ((size.width - side) / 2f).toInt()
+        val top = ((size.height - side) / 2f).toInt()
         val right = left + side
         val bottom = top + side
         val arm = side * 0.16f
         val sw = 4.dp.toPx()
-        val scrim = Color.Black.copy(alpha = 0.45f)
+        val scrim = Color.Black.copy(alpha = 0.5f)
+        val w = size.width
+        val h = size.height
 
-        // Dim strips around the window — no overlaps, window stays clear.
-        drawRect(scrim, topLeft = Offset.Zero, size = Size(size.width, top))
-        drawRect(scrim, topLeft = Offset(0f, bottom), size = Size(size.width, size.height - bottom))
-        drawRect(scrim, topLeft = Offset.Zero, size = Size(left, bottom - top))
-        drawRect(scrim, topLeft = Offset(right, top), size = Size(size.width - right, bottom - top))
+        // Dim strips around the window — pixel-aligned, no overlaps, no gaps.
+        drawRect(scrim, topLeft = Offset.Zero, size = Size(w, top.toFloat()))
+        drawRect(scrim, topLeft = Offset(0f, bottom.toFloat()), size = Size(w, h - bottom))
+        drawRect(scrim, topLeft = Offset.Zero, size = Size(left.toFloat(), (bottom - top).toFloat()))
+        drawRect(scrim, topLeft = Offset(right.toFloat(), top.toFloat()), Size(w - right, (bottom - top).toFloat()))
 
-        val tint = colors.primary
+        // White brackets read clearly over any camera feed and the scrim.
+        val tint = Color.White
         fun line(x1: Float, y1: Float, x2: Float, y2: Float) =
             drawLine(tint, Offset(x1, y1), Offset(x2, y2), sw, cap = StrokeCap.Round)
 
-        // Four corner brackets
-        line(left, top, left + arm, top)
-        line(left, top, left, top + arm)
-        line(right, top, right - arm, top)
-        line(right, top, right, top + arm)
-        line(left, bottom, left + arm, bottom)
-        line(left, bottom, left, bottom - arm)
-        line(right, bottom, right - arm, bottom)
-        line(right, bottom, right, bottom - arm)
+        line(left.toFloat(), top.toFloat(), left + arm, top.toFloat())
+        line(left.toFloat(), top.toFloat(), left.toFloat(), top + arm)
+        line(right.toFloat(), top.toFloat(), right - arm, top.toFloat())
+        line(right.toFloat(), top.toFloat(), right.toFloat(), top + arm)
+        line(left.toFloat(), bottom.toFloat(), left + arm, bottom.toFloat())
+        line(left.toFloat(), bottom.toFloat(), left.toFloat(), bottom - arm)
+        line(right.toFloat(), bottom.toFloat(), right - arm, bottom.toFloat())
+        line(right.toFloat(), bottom.toFloat(), right.toFloat(), bottom - arm)
     }
 }
 
@@ -217,7 +224,23 @@ private fun CameraQrPreview(onDecoded: (String) -> Unit, modifier: Modifier = Mo
         }
     }
 
-    val previewView = remember { PreviewView(context) }
+    val density = LocalDensity.current
+    val previewView = remember {
+        PreviewView(context).apply {
+            // TextureView clips reliably (Compose clip() does not reach AndroidViews),
+            // FILL_CENTER lets the feed cover the view (no letterbox mismatch with the
+            // frame), and the rounded outline matches the scanner card's DialogShape.
+            implementationMode = PreviewView.ImplementationMode.TEXTURE_VIEW
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+            clipToOutline = true
+            val radiusPx = with(density) { 28.dp.toPx() }
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) {
+                    outline.setRoundRect(0, 0, view.width, view.height, radiusPx)
+                }
+            }
+        }
+    }
     DisposableEffect(lifecycleOwner) {
         val providerFuture = ProcessCameraProvider.getInstance(context)
         providerFuture.addListener({
@@ -267,6 +290,16 @@ object QrDecoder {
         val rotation = proxy.imageInfo.rotationDegrees % 360
         if (rotation == 90 || rotation == 270) source = source.rotateCounterClockwise()
         if (rotation == 180) source = source.rotateCounterClockwise().rotateCounterClockwise()
+        // Crop to the centre square (~72%) so a QR only decodes inside the visual
+        // scan frame — what the user sees aligned is what actually gets read.
+        val side = minOf(source.width, source.height)
+        val crop = (side * 0.72f).toInt()
+        source = source.crop(
+            (source.width - crop) / 2,
+            (source.height - crop) / 2,
+            crop,
+            crop,
+        )
         fromLuminance(source)
     } catch (_: Exception) {
         null

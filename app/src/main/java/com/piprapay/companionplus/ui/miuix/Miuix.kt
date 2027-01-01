@@ -35,13 +35,14 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.toggleable
@@ -71,12 +72,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -90,6 +93,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -1095,11 +1099,13 @@ fun MiuixSnackbarHost(
 ) {
     val colors = MaterialTheme.colorScheme
     val extras = LocalMiuixExtras.current
-    SnackbarHost(hostState = hostState, modifier = modifier) { data ->
-        // MIUIX toast: theme-surface pill + tone-colored filled icon and a soft
-        // matching outline. Consistent in light and dark mode. This material3's
-        // showSnackbar takes a plain String, so the tone rides along via [tone] —
-        // callers set it right before showing the message.
+    val density = LocalDensity.current
+    SnackbarHost(hostState = hostState, modifier = modifier.imePadding()) { data ->
+        // MIUIX toast: compact CENTERED surface pill — icon + text + background,
+        // no outline, no extra space. This material3's showSnackbar takes a plain
+        // String, so the tone rides along via [tone] (callers set it before showing).
+        // Swipe it in ANY direction (down/left/right/up) past ~48dp to dismiss;
+        // a shorter drag snaps back. Long messages wrap to 2 lines max.
         val t = tone?.value ?: PillTone.Neutral
         val fg = when (t) {
             PillTone.Success -> extras.success
@@ -1115,20 +1121,49 @@ fun MiuixSnackbarHost(
             PillTone.Brand -> MiuixIcons.Symbol.Info
             PillTone.Neutral -> MiuixIcons.Symbol.Info
         }
-        Snackbar(
-            shape = StadiumShape,
-            containerColor = colors.surface,
-            contentColor = colors.onSurface,
-        ) {
-            Row(
-                Modifier
-                    .border(1.dp, fg.copy(alpha = 0.35f), StadiumShape)
-                    .padding(horizontal = 16.dp, vertical = 11.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        val swipeThresholdPx = with(density) { 48.dp.toPx() }
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Snackbar(
+                shape = StadiumShape,
+                containerColor = colors.surface,
+                contentColor = colors.onSurface,
             ) {
-                MiuixIcon(icon, null, Modifier.size(16.dp), tint = fg, filled = true)
-                Spacer(Modifier.width(10.dp))
-                Text(data.visuals.message, style = MaterialTheme.typography.bodyMedium)
+                val drag = remember { mutableStateOf(Offset.Zero) }
+                Row(
+                    Modifier
+                        .graphicsLayer {
+                            translationX = drag.value.x
+                            translationY = drag.value.y
+                        }
+                        .pointerInput(Unit) {
+                            detectDragGestures(
+                                onDrag = { change, amount ->
+                                    change.consume()
+                                    drag.value += amount
+                                },
+                                onDragEnd = {
+                                    val d = drag.value
+                                    if (abs(d.x) > swipeThresholdPx || abs(d.y) > swipeThresholdPx) {
+                                        hostState.currentSnackbarData?.dismiss()
+                                    } else {
+                                        drag.value = Offset.Zero  // too short — snap back
+                                    }
+                                },
+                                onDragCancel = { drag.value = Offset.Zero },
+                            )
+                        }
+                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    MiuixIcon(icon, null, Modifier.size(16.dp), tint = fg, filled = true)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        data.visuals.message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
