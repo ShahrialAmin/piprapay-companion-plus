@@ -339,7 +339,7 @@ fun HomeTab(
                 MiuixStatusPill(
                     text = label,
                     tone = PillTone.Error,
-                    icon = MiuixIcons.Symbol.Error,
+                    icon = MiuixIcons.Symbol.Error1,
                     modifier = Modifier.align(Alignment.CenterEnd),
                 )
             }
