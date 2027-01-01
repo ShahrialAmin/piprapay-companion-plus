@@ -14,8 +14,8 @@ android {
         applicationId = "com.piprapay.companionplus"
         minSdk = 26
         targetSdk = 34
-        versionCode = 14
-        versionName = "0.13.0"
+        versionCode = 15
+        versionName = "0.14.0"
         // App name is a placeholder so the debug build can carry its own label
         // (see buildTypes.debug). Release keeps the default.
         manifestPlaceholders["appName"] = "PipraPay Companion+"
