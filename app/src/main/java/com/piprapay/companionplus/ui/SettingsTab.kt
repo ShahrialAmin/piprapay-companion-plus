@@ -44,6 +44,9 @@ import androidx.compose.ui.unit.sp
 import com.piprapay.companionplus.BuildConfig
 import com.piprapay.companionplus.MainViewModel
 import com.piprapay.companionplus.UiState
+import com.piprapay.companionplus.data.ServerReachability
+import com.piprapay.companionplus.data.formatAgo
+import com.piprapay.companionplus.data.serverReachability
 import com.piprapay.companionplus.ui.miuix.BrandLockup
 import com.piprapay.companionplus.ui.miuix.MiuixAlertDialog
 import com.piprapay.companionplus.ui.miuix.MiuixCard
@@ -53,7 +56,9 @@ import com.piprapay.companionplus.ui.miuix.MiuixLargeHeader
 import com.piprapay.companionplus.ui.miuix.MiuixRow
 import com.piprapay.companionplus.ui.miuix.MiuixSectionLabel
 import com.piprapay.companionplus.ui.miuix.MiuixSegmented
+import com.piprapay.companionplus.ui.miuix.MiuixStatusPill
 import com.piprapay.companionplus.ui.miuix.MiuixSwitch
+import com.piprapay.companionplus.ui.miuix.PillTone
 import com.piprapay.companionplus.ui.theme.ThemeMode
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
@@ -67,6 +72,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Power
 import top.yukonga.miuix.kmp.icon.symbol.Profile
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Send
+import top.yukonga.miuix.kmp.icon.symbol.Signal
 
 /**
  * Settings screen — MIUIX grouped cards: profile, sync switch, device info,
@@ -148,12 +154,37 @@ fun SettingsTab(
             }
 
             // Device + server info
+            val reach = serverReachability(paired.serverLastOk, paired.serverLastTry)
             MiuixSectionLabel("DEVICE")
             MiuixCard(Modifier.padding(horizontal = 20.dp), contentPadding = PaddingValues(0.dp)) {
                 MiuixRow(
                     title = "Server",
                     subtitle = paired.serverUrl,
                     icon = MiuixIcons.Symbol.CloudService,
+                )
+                MiuixDivider()
+                MiuixRow(
+                    title = "Server status",
+                    subtitle = when (reach) {
+                        ServerReachability.ONLINE -> "Reachable — last check ${formatAgo(paired.serverLastOk)}"
+                        ServerReachability.OFFLINE -> "Unreachable — last check ${formatAgo(paired.serverLastTry)}"
+                        ServerReachability.UNKNOWN -> "No server contact recorded yet"
+                    },
+                    icon = MiuixIcons.Symbol.Signal,
+                    trailing = {
+                        MiuixStatusPill(
+                            text = when (reach) {
+                                ServerReachability.ONLINE -> "Online"
+                                ServerReachability.OFFLINE -> "Offline"
+                                ServerReachability.UNKNOWN -> "Unknown"
+                            },
+                            tone = when (reach) {
+                                ServerReachability.ONLINE -> PillTone.Success
+                                ServerReachability.OFFLINE -> PillTone.Error
+                                ServerReachability.UNKNOWN -> PillTone.Neutral
+                            },
+                        )
+                    },
                 )
                 MiuixDivider()
                 MiuixRow(

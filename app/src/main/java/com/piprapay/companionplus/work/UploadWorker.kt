@@ -46,9 +46,12 @@ class UploadWorker(appContext: Context, params: WorkerParameters) : CoroutineWor
                 AppLog.log("UPLOAD", "#${sms.id} transport error: ${e.message}", AppLog.LEVEL_ERROR)
                 // Never fail a payment on a transport error: it stays Pending so
                 // WorkManager keeps retrying through long server/network outages.
+                store.recordServerContact(false)
                 dao.bumpAttempt(sms.id)
                 return Result.retry()
             }
+            // Any parsed server answer (accepted/rejected/duplicate) proves reachability.
+            store.recordServerContact(true)
             when (outcome) {
                 is BulkOutcome.Accepted -> {
                     dao.markSynced(sms.id)

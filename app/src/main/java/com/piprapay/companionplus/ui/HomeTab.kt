@@ -48,7 +48,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.piprapay.companionplus.MainViewModel
+import com.piprapay.companionplus.UiState
 import com.piprapay.companionplus.data.QueuedSms
+import com.piprapay.companionplus.data.ServerReachability
+import com.piprapay.companionplus.data.serverReachability
 import com.piprapay.companionplus.ui.miuix.BrandMark
 import com.piprapay.companionplus.ui.miuix.MiuixButton
 import com.piprapay.companionplus.ui.miuix.MiuixButtonStyle
@@ -115,6 +118,7 @@ fun HomeTab(
 ) {
     val colors = MaterialTheme.colorScheme
     val messages by viewModel.recentMessages.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var filter by rememberSaveable { mutableStateOf("Pending") }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -218,6 +222,28 @@ fun HomeTab(
                 loading = busy == HomeBusy.Refreshing,
                 onClick = { runAction(HomeBusy.Refreshing) { viewModel.syncNow() } },
             )
+        }
+
+        // Server-outage hint: the queue keeps working offline — say so, instead of
+        // letting the app look broken while payments silently pile up as Pending.
+        val pairedState = uiState as? UiState.Paired
+        if (pairedState != null &&
+            serverReachability(pairedState.serverLastOk, pairedState.serverLastTry) == ServerReachability.OFFLINE
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MiuixStatusPill(text = "Server offline", tone = PillTone.Error)
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    "Payments are queued — they sync automatically",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
 
         // Collapsible search bar — opens with a slide + fade, closes back to the icon

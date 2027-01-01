@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -26,6 +27,8 @@ data class StoredState(
     val enabledSenders: Set<String>?,  // null = all enabled (first run)
     val captureEnabled: Boolean,       // MASTER switch: capture + upload + heartbeat
     val themeMode: String,             // AUTO / AMOLED / LIGHT
+    val serverLastOk: Long,            // epoch millis of last successful server contact (0 = never)
+    val serverLastTry: Long,           // epoch millis of last server contact attempt (0 = never)
 )
 
 class AppStore(
@@ -43,6 +46,8 @@ class AppStore(
             enabledSenders = p[ENABLED_SENDERS],
             captureEnabled = p[CAPTURE_ENABLED] ?: true,
             themeMode = p[THEME_MODE] ?: "AUTO",
+            serverLastOk = p[SERVER_LAST_OK] ?: 0L,
+            serverLastTry = p[SERVER_LAST_TRY] ?: 0L,
         )
     }
 
@@ -93,6 +98,18 @@ class AppStore(
         store.edit { it[ENABLED_SENDERS] = enabled }
     }
 
+    /**
+     * Records a server contact attempt. [success] also refreshes the "last OK"
+     * timestamp, so [serverReachability] can tell Online from Offline.
+     */
+    suspend fun recordServerContact(success: Boolean) {
+        val now = System.currentTimeMillis()
+        store.edit { p ->
+            p[SERVER_LAST_TRY] = now
+            if (success) p[SERVER_LAST_OK] = now
+        }
+    }
+
     suspend fun clear() = store.edit { it.clear() }
 
     companion object {
@@ -105,5 +122,7 @@ class AppStore(
         private val ENABLED_SENDERS = stringSetPreferencesKey("enabled_senders")
         private val CAPTURE_ENABLED = booleanPreferencesKey("capture_enabled")
         private val THEME_MODE = stringPreferencesKey("theme_mode")
+        private val SERVER_LAST_OK = longPreferencesKey("server_last_ok")
+        private val SERVER_LAST_TRY = longPreferencesKey("server_last_try")
     }
 }
