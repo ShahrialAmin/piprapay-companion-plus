@@ -1,0 +1,50 @@
+name: One-time keystore backup extraction
+
+# TEMPORARY workflow — extracts the release keystore from the KEYSTORE_BASE64
+# secret so the owner can keep an offline backup. Delete this file + the run +
+# the artifact immediately after use. Never logs secret values.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    name: Export keystore backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Decode keystore from secret (no logging of values)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > /tmp/piprapay-release.p12
+          echo "decoded size: $(stat -c%s /tmp/piprapay-release.p12) bytes"
+          head -c 2 /tmp/piprapay-release.p12 | od -An -tx1
+
+      - name: Print certificate fingerprints (public info only)
+        env:
+          KS_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          keytool -list -v -keystore /tmp/piprapay-release.p12 -storetype PKCS12 \
+            -storepass "$KS_PASSWORD" 2>&1 \
+            | grep -E "Alias name|Owner|Issuer|Valid|SHA256:|SHA1:|MD5:" || true
+
+      - name: Upload keystore backup (delete after download!)
+        uses: actions/upload-artifact@v7
+        with:
+          name: piprapay-keystore-backup
+          path: /tmp/piprapay-release.p12
+          retention-days: 1
+          if-no-files-found: error
