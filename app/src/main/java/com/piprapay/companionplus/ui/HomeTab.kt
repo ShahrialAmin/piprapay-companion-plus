@@ -226,16 +226,12 @@ fun HomeTab(
             )
         }
 
-        // Server-outage hint: one simple MIUIX pill. The queued/sync explanation
-        // lives in the notification and the Settings status tooltip, not here.
+        // Server-outage label for the action-row pill — specific about WHO is
+        // unreachable (the device's internet, or the server itself).
         val pairedState = uiState as? UiState.Paired
-        if (pairedState != null &&
-            serverReachability(pairedState.serverLastOk, pairedState.serverLastTry) == ServerReachability.OFFLINE
-        ) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)) {
-                MiuixStatusPill(text = "Server offline", tone = PillTone.Error)
-            }
-        }
+        val offlineLabel = pairedState
+            ?.takeIf { serverReachability(it.serverLastOk, it.serverLastTry) == ServerReachability.OFFLINE }
+            ?.let { if (it.serverFailKind == "device") "No internet" else "Server offline" }
 
         // Collapsible search bar — opens with a slide + fade, closes back to the icon
         LaunchedEffect(searching) {
@@ -336,6 +332,16 @@ fun HomeTab(
                         }
                     }
                 }
+            }
+            // Offline status sits at the right end of this row (under the filter
+            // tabs, beside the action chips) — it costs no extra vertical space.
+            offlineLabel?.let { label ->
+                MiuixStatusPill(
+                    text = label,
+                    tone = PillTone.Error,
+                    icon = MiuixIcons.Symbol.Error,
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                )
             }
         }
 

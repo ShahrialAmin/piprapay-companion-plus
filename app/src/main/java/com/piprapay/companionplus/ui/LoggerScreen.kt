@@ -1,5 +1,6 @@
 package com.piprapay.companionplus.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +45,8 @@ import top.yukonga.miuix.kmp.icon.symbol.Ok
 /** Full-screen log view: MIUIX top bar with icon actions, then one rounded card per event. */
 @Composable
 fun LoggerScreen(onClose: () -> Unit, modifier: Modifier = Modifier) {
+    // System back / gesture closes this screen instead of leaving the app.
+    BackHandler { onClose() }
     val colors = MaterialTheme.colorScheme
     val extras = LocalMiuixExtras.current
     val entries by AppLog.entries.collectAsStateWithLifecycle()

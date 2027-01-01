@@ -16,6 +16,7 @@ import com.piprapay.companionplus.R
 import com.piprapay.companionplus.data.AppGraph
 import com.piprapay.companionplus.data.AppLog
 import com.piprapay.companionplus.data.SmsIngest
+import com.piprapay.companionplus.data.urlNeedsDeviceNetwork
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -55,9 +56,16 @@ class SyncService : Service() {
             val callback = object : ConnectivityManager.NetworkCallback() {
                 override fun onLost(network: Network) {
                     scope.launch {
-                        AppGraph.store.recordServerContact(false)
-                        updateNotification(false)
-                        AppLog.log("NETWORK", "device offline — payments will queue locally", AppLog.LEVEL_ERROR)
+                        val url = AppGraph.store.serverUrl()
+                        if (url != null && !urlNeedsDeviceNetwork(url)) {
+                            // Loopback server (localhost/emulator host) — it may still be
+                            // perfectly reachable without any network interface. Probe it.
+                            probeAndRecord()
+                        } else {
+                            AppGraph.store.recordServerContact(false, deviceOffline = true)
+                            updateNotification(false, deviceOffline = true)
+                            AppLog.log("NETWORK", "device offline — payments will queue locally", AppLog.LEVEL_ERROR)
+                        }
                     }
                 }
 
@@ -81,9 +89,16 @@ class SyncService : Service() {
         val url = store.serverUrl() ?: return
         val token = store.token() ?: return
         val ok = runCatching { AppGraph.api.accountInformation(url, token) }.isSuccess
-        store.recordServerContact(ok)
-        updateNotification(ok)
+        val deviceOffline = !ok && !hasDeviceNetwork() && urlNeedsDeviceNetwork(url)
+        store.recordServerContact(ok, deviceOffline)
+        updateNotification(ok, deviceOffline)
     }
+
+    /** True unless the device clearly has no network interface at all. */
+    private fun hasDeviceNetwork(): Boolean = runCatching {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        cm.activeNetwork != null
+    }.getOrDefault(true) // can't tell -> assume online and let HTTP decide
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
@@ -114,7 +129,8 @@ class SyncService : Service() {
             store.saveAdmin(admin.fullname, admin.email)
             reachable = true
         } catch (_: Exception) { /* liveness is best-effort; WorkManager covers retries */ }
-        store.recordServerContact(reachable)
+        val deviceOffline = !reachable && !hasDeviceNetwork() && urlNeedsDeviceNetwork(url)
+        store.recordServerContact(reachable, deviceOffline)
         if (reachable) {
             // Auto-refresh the whitelist so admin edits show up without a manual refresh.
             // Failures here are routine while the server is flaky — log, never crash.
@@ -122,15 +138,19 @@ class SyncService : Service() {
                 .onFailure { AppLog.log("SENDERS", "auto-refresh failed: ${it.message}", AppLog.LEVEL_ERROR) }
         }
         SmsIngest.enqueueUpload(this)
-        updateNotification(reachable)
+        updateNotification(reachable, deviceOffline)
     }
 
-    private fun updateNotification(reachable: Boolean) {
+    private fun updateNotification(reachable: Boolean, deviceOffline: Boolean = false) {
         val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(
             NOTIFICATION_ID,
             buildNotification(
-                if (reachable) "Payment sync active" else "Server unreachable — payments are queued"
+                when {
+                    reachable -> "Payment sync active"
+                    deviceOffline -> "No internet — payments are queued"
+                    else -> "Server unreachable — payments are queued"
+                },
             ),
         )
     }

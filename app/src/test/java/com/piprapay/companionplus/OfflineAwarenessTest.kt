@@ -3,8 +3,11 @@ package com.piprapay.companionplus
 import com.piprapay.companionplus.data.ServerReachability
 import com.piprapay.companionplus.data.formatAgo
 import com.piprapay.companionplus.data.serverReachability
+import com.piprapay.companionplus.data.urlNeedsDeviceNetwork
 import com.piprapay.companionplus.sync.mergeEnabledSenders
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -43,6 +46,25 @@ class ServerStatusTest {
         assertEquals("2 h ago", formatAgo(now - 2 * 3_600_000, now))
         assertEquals("23 h ago", formatAgo(now - 23 * 3_600_000, now))
         assertEquals("3 d ago", formatAgo(now - 3 * 86_400_000, now))
+    }
+}
+
+class UrlNeedsDeviceNetworkTest {
+
+    @Test
+    fun `loopback urls stay reachable without any network`() {
+        assertFalse(urlNeedsDeviceNetwork("http://localhost/pp"))
+        assertFalse(urlNeedsDeviceNetwork("http://127.0.0.1:8080/pp"))
+        assertFalse(urlNeedsDeviceNetwork("http://10.0.2.2/pp"))
+        assertFalse(urlNeedsDeviceNetwork("http://[::1]:8080/pp"))
+    }
+
+    @Test
+    fun `remote and lan urls need a device network`() {
+        assertTrue(urlNeedsDeviceNetwork("https://example.com/pp"))
+        assertTrue(urlNeedsDeviceNetwork("http://192.168.0.5/pp")) // LAN needs Wi-Fi
+        assertTrue(urlNeedsDeviceNetwork("http://10.0.0.5/pp"))
+        assertTrue(urlNeedsDeviceNetwork("not a url"))             // unparseable -> conservative
     }
 }
 

@@ -1,5 +1,6 @@
 package com.piprapay.companionplus.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -77,6 +78,8 @@ fun MessagePopover(
     onDismiss: () -> Unit,
     onCopy: () -> Unit,
 ) {
+    // System back / gesture dismisses the popover instead of leaving the app.
+    BackHandler { onDismiss() }
     val colors = MaterialTheme.colorScheme
     val extras = LocalMiuixExtras.current
     val statusIcon = when (tone) {

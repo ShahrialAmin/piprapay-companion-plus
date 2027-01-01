@@ -17,6 +17,18 @@ fun serverReachability(lastOk: Long, lastTry: Long): ServerReachability = when {
     else -> ServerReachability.OFFLINE
 }
 
+/**
+ * True when reaching [url] requires a device network interface — i.e. the host is
+ * NOT loopback. A localhost/emulator-host server stays reachable even with Wi-Fi
+ * and mobile data off, so "device offline" must never be reported for it.
+ * Pure — unit tested in OfflineAwarenessTest.
+ */
+fun urlNeedsDeviceNetwork(url: String): Boolean {
+    val host = runCatching { java.net.URI(url).host }.getOrNull()?.lowercase()
+        ?.removePrefix("[")?.removeSuffix("]") ?: return true
+    return host != "localhost" && host != "::1" && host != "10.0.2.2" && !host.startsWith("127.")
+}
+
 /** Human-friendly age: "just now", "5 min ago", "2 h ago", "3 d ago", "never". */
 fun formatAgo(timestamp: Long, now: Long = System.currentTimeMillis()): String {
     if (timestamp <= 0L) return "never"

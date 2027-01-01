@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.toggleable
@@ -1082,13 +1083,22 @@ fun MiuixAlertDialog(
 
 @Composable
 fun MiuixSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
     SnackbarHost(hostState = hostState, modifier = modifier) { data ->
+        // Theme-following surface (same idiom as MiuixCard) with a soft outline —
+        // consistent in light AND dark mode instead of inverting like before.
         Snackbar(
             shape = StadiumShape,
-            containerColor = MaterialTheme.colorScheme.inverseSurface,
-            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+            containerColor = colors.surface,
+            contentColor = colors.onSurface,
         ) {
-            Text(data.visuals.message, style = MaterialTheme.typography.bodyMedium)
+            Box(
+                Modifier
+                    .border(1.dp, colors.onSurface.copy(alpha = 0.12f), StadiumShape)
+                    .padding(horizontal = 18.dp, vertical = 11.dp),
+            ) {
+                Text(data.visuals.message, style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }
