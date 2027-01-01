@@ -18,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -32,7 +31,6 @@ import com.piprapay.companionplus.ui.miuix.MiuixIconButton
 import com.piprapay.companionplus.ui.miuix.MiuixLargeHeader
 import com.piprapay.companionplus.ui.miuix.MiuixSnackbarHost
 import com.piprapay.companionplus.ui.miuix.MiuixSwitch
-import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Contacts
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
@@ -58,15 +56,14 @@ fun SendersTab(
     val colors = MaterialTheme.colorScheme
     val enabled = paired.enabledSenders ?: paired.whitelist.toSet()
     val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
 
-    // Show each refresh error once, then let the ViewModel clear it.
-    LaunchedEffect(sendersUi.error) {
-        val msg = sendersUi.error
-        if (msg != null) {
-            scope.launch { snackbar.showSnackbar(msg) }
-            onErrorConsumed()
-        }
+    // Every finished refresh (success or failure) bumps eventId -> show one
+    // snackbar, then let the ViewModel clear the message.
+    LaunchedEffect(sendersUi.eventId) {
+        val msg = sendersUi.message ?: return@LaunchedEffect
+        snackbar.currentSnackbarData?.dismiss()  // replace any message still showing
+        snackbar.showSnackbar(msg)               // suspends until dismissed/timeout
+        onErrorConsumed()
     }
 
     Box(modifier = modifier.fillMaxSize()) {

@@ -242,8 +242,7 @@ fun HomeTab(
                     "Payments are queued — they sync automatically",
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),  // wraps to 2 lines — full message stays visible
                 )
             }
         }
