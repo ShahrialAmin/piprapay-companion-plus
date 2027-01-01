@@ -13,6 +13,7 @@ import com.piprapay.companionplus.data.QueuedSms
 import com.piprapay.companionplus.data.SmsIngest
 import com.piprapay.companionplus.data.appDataStore
 import com.piprapay.companionplus.sync.SyncService
+import com.piprapay.companionplus.sync.WhitelistRefresher
 import com.piprapay.companionplus.ui.theme.ThemeMode
 import com.piprapay.companionplus.work.BackfillWorker
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,10 +35,15 @@ sealed interface UiState {
         val adminEmail: String,
         val enabledSenders: Set<String>?,
         val captureEnabled: Boolean,
+        val serverLastOk: Long,   // epoch millis of last successful server contact (0 = never)
+        val serverLastTry: Long,  // epoch millis of last server contact attempt (0 = never)
     ) : UiState
 }
 
 data class PairUi(val busy: Boolean = false, val error: String? = null)
+
+/** Single owner of the Senders screen's transient refresh state (busy + error). */
+data class SendersUi(val busy: Boolean = false, val error: String? = null)
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -49,7 +55,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             if (s.hasToken && s.serverUrl != null)
                 UiState.Paired(
                     s.serverUrl, s.deviceName, s.whitelist, s.adminName, s.adminEmail,
-                    s.enabledSenders, s.captureEnabled,
+                    s.enabledSenders, s.captureEnabled, s.serverLastOk, s.serverLastTry,
                 )
             else UiState.Unpaired
         }
@@ -60,6 +66,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _pairUi = MutableStateFlow(PairUi())
     val pairUi: StateFlow<PairUi> = _pairUi.asStateFlow()
+
+    private val _sendersUi = MutableStateFlow(SendersUi())
+    val sendersUi: StateFlow<SendersUi> = _sendersUi.asStateFlow()
 
     // Hot flow from DataStore: theme changes apply instantly, no restart needed.
     val themeMode: StateFlow<ThemeMode> = store.state
@@ -82,6 +91,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val token = api.login(normalizedUrl, otp, deviceName)
                 val senders = api.senders(normalizedUrl, token)
                 store.save(normalizedUrl, token, senders, deviceName)
+                store.recordServerContact(true)  // pairing succeeded — server is reachable
                 // Import the existing inbox so historical payments are captured too.
                 androidx.work.WorkManager.getInstance(getApplication()).enqueueUniqueWork(
                     "inbox-backfill",
@@ -139,18 +149,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
-    /** Re-fetches the sender whitelist from the server (admin may have edited it). */
+    /**
+     * Re-fetches the sender whitelist from the server (admin may have edited it).
+     * Busy + error are owned by [sendersUi] so the Senders screen can show real
+     * progress and surface failures instead of swallowing them.
+     */
     fun refreshSenders() = viewModelScope.launch {
-        val url = store.serverUrl() ?: return@launch
-        val token = store.token() ?: return@launch
+        if (_sendersUi.value.busy) return@launch
+        _sendersUi.value = SendersUi(busy = true)
         try {
-            val senders = AppGraph.api.senders(url, token)
-            val previous = store.enabledSenders()
-            store.saveWhitelist(senders)
-            // Keep user's toggles: newly added senders default to enabled, removed ones drop.
-            val enabled = (previous ?: senders.toSet()).intersect(senders.toSet())
-            store.setEnabledSenders(enabled)
-        } catch (_: Exception) { /* transient — user can retry */ }
+            WhitelistRefresher.refresh()
+            AppLog.log("SENDERS", "whitelist refreshed from server", AppLog.LEVEL_OK)
+            _sendersUi.value = SendersUi()
+        } catch (e: Exception) {
+            AppLog.log("SENDERS", "refresh failed: ${e.message}", AppLog.LEVEL_ERROR)
+            _sendersUi.value = SendersUi(error = e.message?.ifBlank { null } ?: "Could not reach the server")
+        }
+    }
+
+    /** Called by the UI once a refresh error has been shown (snackbar dismissed). */
+    fun clearSendersError() {
+        if (_sendersUi.value.error != null) _sendersUi.value = SendersUi()
     }
 
     fun toggleSender(key: String, enabled: Boolean) = viewModelScope.launch {

@@ -101,8 +101,10 @@ fun MainTabs(viewModel: MainViewModel, modifier: Modifier = Modifier) {
                     )
                     1 -> SendersTab(
                         paired = paired,
+                        sendersUi = viewModel.sendersUi.collectAsStateWithLifecycle().value,
                         onToggle = viewModel::toggleSender,
                         onRefresh = viewModel::refreshSenders,
+                        onErrorConsumed = viewModel::clearSendersError,
                     )
                     2 -> SummaryTab(viewModel)
                     else -> SettingsTab(

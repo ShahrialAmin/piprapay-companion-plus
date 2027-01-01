@@ -62,17 +62,31 @@ class SyncService : Service() {
         val token = store.token() ?: run { stopSelf(); return }
         // Master switch: if the user turned SMS reading off, the service stops entirely.
         if (!store.captureEnabled()) { stopSelf(); return }
+        var reachable = false
         try {
             val admin = AppGraph.api.accountInformation(url, token)
             store.saveAdmin(admin.fullname, admin.email)
+            reachable = true
         } catch (_: Exception) { /* liveness is best-effort; WorkManager covers retries */ }
+        store.recordServerContact(reachable)
+        if (reachable) {
+            // Auto-refresh the whitelist so admin edits show up without a manual refresh.
+            // Failures here are routine while the server is flaky — log, never crash.
+            runCatching { WhitelistRefresher.refresh() }
+                .onFailure { AppLog.log("SENDERS", "auto-refresh failed: ${it.message}", AppLog.LEVEL_ERROR) }
+        }
         SmsIngest.enqueueUpload(this)
-        updateNotification()
+        updateNotification(reachable)
     }
 
-    private fun updateNotification() {
+    private fun updateNotification(reachable: Boolean) {
         val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        manager.notify(NOTIFICATION_ID, buildNotification("Payment sync active"))
+        manager.notify(
+            NOTIFICATION_ID,
+            buildNotification(
+                if (reachable) "Payment sync active" else "Server unreachable — payments are queued"
+            ),
+        )
     }
 
     private fun startInForeground(text: String) {
