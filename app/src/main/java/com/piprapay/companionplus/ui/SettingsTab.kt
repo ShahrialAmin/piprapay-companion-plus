@@ -12,6 +12,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,15 +26,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.window.Popup
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,6 +65,7 @@ import com.piprapay.companionplus.ui.miuix.MiuixSegmented
 import com.piprapay.companionplus.ui.miuix.MiuixSwitch
 import com.piprapay.companionplus.ui.theme.LocalMiuixExtras
 import com.piprapay.companionplus.ui.theme.ThemeMode
+import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.CloudService
@@ -163,7 +165,13 @@ fun SettingsTab(
                     title = "Server",
                     subtitle = paired.serverUrl,
                     icon = MiuixIcons.Symbol.CloudService,
-                    trailing = { ServerStatusDot(paired.serverLastOk, paired.serverLastTry) },
+                    trailing = {
+                        ServerStatusDot(
+                            paired.serverLastOk,
+                            paired.serverLastTry,
+                            onCheckNow = { viewModel.probeServerNow(force = true) },
+                        )
+                    },
                 )
                 MiuixDivider()
                 MiuixRow(
@@ -308,10 +316,11 @@ fun SettingsTab(
 
 /**
  * Small green/red/grey dot at the right end of the Server row. Tap it for a
- * tooltip: Online/Offline + when the server was last checked.
+ * rounded MIUIX-style tooltip: Online/Offline + when the server was last
+ * checked, with a "Check now" action that forces an immediate probe.
  */
 @Composable
-private fun ServerStatusDot(lastOk: Long, lastTry: Long) {
+private fun ServerStatusDot(lastOk: Long, lastTry: Long, onCheckNow: () -> Unit) {
     val extras = LocalMiuixExtras.current
     val colors = MaterialTheme.colorScheme
     val reach = serverReachability(lastOk, lastTry)
@@ -330,16 +339,51 @@ private fun ServerStatusDot(lastOk: Long, lastTry: Long) {
         Modifier
             .size(30.dp)
             .semantics { contentDescription = tip }
-            .clickable { expanded = true },
+            .clickable { expanded = !expanded },
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(12.dp).clip(CircleShape).background(dotColor))
-    }
-    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-        DropdownMenuItem(
-            text = { Text(tip, style = MaterialTheme.typography.bodyMedium) },
-            onClick = { expanded = false },
-        )
+        if (expanded) {
+            // A rounded popup card — the old M3 DropdownMenu read as a square
+            // board against the pill-shaped MIUIX design. Auto-hides after 4 s;
+            // tapping outside or the dot again dismisses it.
+            Popup(alignment = Alignment.TopEnd) {
+                LaunchedEffect(Unit) {
+                    delay(4_000)
+                    expanded = false
+                }
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.inverseSurface)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(dotColor))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        tip,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.inverseOnSurface,
+                        maxLines = 2,
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        "Check now",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.inversePrimary,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable {
+                                expanded = false
+                                onCheckNow()
+                            }
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+            }
+        }
     }
 }
 

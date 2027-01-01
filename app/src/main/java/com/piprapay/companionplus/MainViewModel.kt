@@ -1,6 +1,8 @@
 package com.piprapay.companionplus
 
 import android.app.Application
+import android.content.Context
+import android.net.ConnectivityManager
 import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -42,8 +44,17 @@ sealed interface UiState {
 
 data class PairUi(val busy: Boolean = false, val error: String? = null)
 
-/** Single owner of the Senders screen's transient refresh state (busy + error). */
-data class SendersUi(val busy: Boolean = false, val error: String? = null)
+/**
+ * Single owner of the Senders screen's transient refresh state.
+ * Every finished refresh (success OR failure) bumps [eventId] so the UI can show
+ * a snackbar even when the same message repeats.
+ */
+data class SendersUi(
+    val busy: Boolean = false,
+    val message: String? = null,
+    val isError: Boolean = false,
+    val eventId: Int = 0,
+)
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -157,33 +168,56 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun refreshSenders() = viewModelScope.launch {
         if (_sendersUi.value.busy) return@launch
         _sendersUi.value = SendersUi(busy = true)
+        fun result(message: String, isError: Boolean) {
+            val id = _sendersUi.value.eventId + 1
+            _sendersUi.value = SendersUi(message = message, isError = isError, eventId = id)
+        }
+        // Device has no network at all -> fail instantly with visible feedback
+        // instead of waiting for OkHttp to burn through its connect timeout.
+        if (!deviceHasNetwork()) {
+            AppLog.log("SENDERS", "refresh skipped — device offline", AppLog.LEVEL_ERROR)
+            result("No internet — can't reach the server", isError = true)
+            return@launch
+        }
         try {
             WhitelistRefresher.refresh()
             AppLog.log("SENDERS", "whitelist refreshed from server", AppLog.LEVEL_OK)
-            _sendersUi.value = SendersUi()
+            result("Whitelist updated from server", isError = false)
         } catch (e: Exception) {
             AppLog.log("SENDERS", "refresh failed: ${e.message}", AppLog.LEVEL_ERROR)
-            _sendersUi.value = SendersUi(error = e.message?.ifBlank { null } ?: "Could not reach the server")
+            result(e.message?.ifBlank { null } ?: "Could not reach the server", isError = true)
         }
     }
 
-    /** Called by the UI once a refresh error has been shown (snackbar dismissed). */
+    /** Called by the UI once a refresh result has been shown (snackbar dismissed). */
     fun clearSendersError() {
-        if (_sendersUi.value.error != null) _sendersUi.value = SendersUi()
+        val cur = _sendersUi.value
+        if (cur.message != null) _sendersUi.value = cur.copy(message = null)
     }
 
     private var lastProbeAt = 0L
+
+    /** True unless the device clearly has no network interface at all. */
+    private fun deviceHasNetwork(): Boolean = runCatching {
+        val cm = getApplication<Application>()
+            .getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        cm.activeNetwork != null
+    }.getOrDefault(true) // can't tell -> assume online and let HTTP decide
 
     /**
      * Immediate reachability probe — records whether the server is reachable right
      * now. Called whenever the app comes back to the foreground so the status dot
      * reflects reality instead of staying stale for up to 5 minutes. Throttled to
-     * one probe per 30 s.
+     * one probe per 30 s unless [force] (the Settings tooltip's "Check now").
      */
-    fun probeServerNow() = viewModelScope.launch {
+    fun probeServerNow(force: Boolean = false) = viewModelScope.launch {
         val now = System.currentTimeMillis()
-        if (now - lastProbeAt < 30_000) return@launch
+        if (!force && now - lastProbeAt < 30_000) return@launch
         lastProbeAt = now
+        if (!deviceHasNetwork()) {
+            store.recordServerContact(false)  // no interface at all -> offline, no HTTP needed
+            return@launch
+        }
         val url = store.serverUrl() ?: return@launch
         val token = store.token() ?: return@launch
         val ok = runCatching { AppGraph.api.accountInformation(url, token) }.isSuccess
