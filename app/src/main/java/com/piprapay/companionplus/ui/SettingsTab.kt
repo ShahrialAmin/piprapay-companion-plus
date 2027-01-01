@@ -269,15 +269,15 @@ fun SettingsTab(
                     subtitle = "Shahrial Amin",
                     icon = MiuixIcons.Symbol.Profile,
                     trailing = { TrailingChevron() },
-                    onClick = { openLink(context, "https://github.com/shahrialamin7") },
+                    onClick = { openLink(context, "https://github.com/ShahrialAmin") },
                 )
                 MiuixDivider()
                 MiuixRow(
                     title = "Source code",
-                    subtitle = "github.com/shahrialamin7",
+                    subtitle = "github.com/ShahrialAmin/piprapay-companion-plus",
                     icon = MiuixIcons.Symbol.Link,
                     trailing = { TrailingChevron() },
-                    onClick = { openLink(context, "https://github.com/shahrialamin7") },
+                    onClick = { openLink(context, "https://github.com/ShahrialAmin/piprapay-companion-plus") },
                 )
             }
 
