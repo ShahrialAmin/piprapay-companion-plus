@@ -53,7 +53,6 @@ import com.piprapay.companionplus.UiState
 import com.piprapay.companionplus.data.QueuedSms
 import com.piprapay.companionplus.data.ServerReachability
 import com.piprapay.companionplus.data.serverReachability
-import com.piprapay.companionplus.ui.miuix.AppToast
 import com.piprapay.companionplus.ui.miuix.BrandMark
 import com.piprapay.companionplus.ui.miuix.MiuixButton
 import com.piprapay.companionplus.ui.miuix.MiuixButtonStyle
@@ -415,7 +414,7 @@ fun HomeTab(
                             onCopy = {
                                 clipboard.setPrimaryClip(ClipData.newPlainText("SMS", sms.message))
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                scope.launch { snackbar.showSnackbar(AppToast("Message copied", PillTone.Success)) }
+                                scope.launch { snackbar.showSnackbar("Message copied") }
                             },
                             modifier = Modifier.animateItem(),
                         )
@@ -428,6 +427,7 @@ fun HomeTab(
         // it rendered behind the bar and was invisible.
         MiuixSnackbarHost(
             hostState = snackbar,
+            tone = remember { mutableStateOf(PillTone.Success) },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
@@ -444,7 +444,7 @@ fun HomeTab(
             onDismiss = { popoverSms = null },
             onCopy = {
                 clipboard.setPrimaryClip(ClipData.newPlainText("SMS", sms.message))
-                scope.launch { snackbar.showSnackbar(AppToast("Message copied", PillTone.Success)) }
+                scope.launch { snackbar.showSnackbar("Message copied") }
             },
         )
     }

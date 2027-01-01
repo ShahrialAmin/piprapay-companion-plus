@@ -98,6 +98,7 @@ import com.piprapay.companionplus.ui.theme.DialogShape
 import com.piprapay.companionplus.ui.theme.LocalMiuixExtras
 import com.piprapay.companionplus.ui.theme.MiuixFontFamily
 import com.piprapay.companionplus.ui.theme.StadiumShape
+import kotlinx.coroutines.flow.State
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Error1
 import top.yukonga.miuix.kmp.icon.symbol.Info
@@ -942,9 +943,6 @@ fun MiuixTextField(
 
 enum class PillTone { Success, Error, Warning, Neutral, Brand }
 
-/** Message payload for [MiuixSnackbarHost]: text + MIUIX tone (icon & outline). */
-data class AppToast(val text: String, val tone: PillTone = PillTone.Neutral)
-
 @Composable
 fun MiuixStatusPill(
     text: String,
@@ -1090,22 +1088,27 @@ fun MiuixAlertDialog(
 // ── Snackbar ───────────────────────────────────────────────
 
 @Composable
-fun MiuixSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifier) {
+fun MiuixSnackbarHost(
+    hostState: SnackbarHostState,
+    tone: State<PillTone>? = null,
+    modifier: Modifier = Modifier,
+) {
     val colors = MaterialTheme.colorScheme
     val extras = LocalMiuixExtras.current
     SnackbarHost(hostState = hostState, modifier = modifier) { data ->
         // MIUIX toast: theme-surface pill + tone-colored filled icon and a soft
-        // matching outline. Consistent in light and dark mode.
-        val toast = data.visuals.message as? AppToast
-            ?: AppToast(data.visuals.message.toString())
-        val fg = when (toast.tone) {
+        // matching outline. Consistent in light and dark mode. This material3's
+        // showSnackbar takes a plain String, so the tone rides along via [tone] —
+        // callers set it right before showing the message.
+        val t = tone?.value ?: PillTone.Neutral
+        val fg = when (t) {
             PillTone.Success -> extras.success
             PillTone.Error -> colors.error
             PillTone.Warning -> extras.warning
             PillTone.Brand -> colors.primary
             PillTone.Neutral -> colors.onSurfaceVariant
         }
-        val icon = when (toast.tone) {
+        val icon = when (t) {
             PillTone.Success -> MiuixIcons.Symbol.Ok
             PillTone.Error -> MiuixIcons.Symbol.Error1
             PillTone.Warning -> MiuixIcons.Symbol.Signal
@@ -1116,7 +1119,6 @@ fun MiuixSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifie
             shape = StadiumShape,
             containerColor = colors.surface,
             contentColor = colors.onSurface,
-            shadowElevation = 3.dp,
         ) {
             Row(
                 Modifier
@@ -1126,7 +1128,7 @@ fun MiuixSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifie
             ) {
                 MiuixIcon(icon, null, Modifier.size(16.dp), tint = fg, filled = true)
                 Spacer(Modifier.width(10.dp))
-                Text(toast.text, style = MaterialTheme.typography.bodyMedium)
+                Text(data.visuals.message, style = MaterialTheme.typography.bodyMedium)
             }
         }
     }

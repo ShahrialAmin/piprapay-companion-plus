@@ -17,6 +17,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,7 +25,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.piprapay.companionplus.SendersUi
 import com.piprapay.companionplus.UiState
-import com.piprapay.companionplus.ui.miuix.AppToast
 import com.piprapay.companionplus.ui.miuix.MiuixCard
 import com.piprapay.companionplus.ui.miuix.MiuixDivider
 import com.piprapay.companionplus.ui.miuix.MiuixEmptyState
@@ -58,15 +58,15 @@ fun SendersTab(
     val colors = MaterialTheme.colorScheme
     val enabled = paired.enabledSenders ?: paired.whitelist.toSet()
     val snackbar = remember { SnackbarHostState() }
+    val toastTone = remember { mutableStateOf(PillTone.Success) }
 
     // Every finished refresh (success or failure) bumps eventId -> show one
     // MIUIX toast (green check / red alert), then let the ViewModel clear it.
     LaunchedEffect(sendersUi.eventId) {
         val msg = sendersUi.message ?: return@LaunchedEffect
         snackbar.currentSnackbarData?.dismiss()  // replace any message still showing
-        snackbar.showSnackbar(                   // suspends until dismissed/timeout
-            AppToast(msg, if (sendersUi.isError) PillTone.Error else PillTone.Success),
-        )
+        toastTone.value = if (sendersUi.isError) PillTone.Error else PillTone.Success
+        snackbar.showSnackbar(msg)               // suspends until dismissed/timeout
         onErrorConsumed()
     }
 
@@ -137,6 +137,7 @@ fun SendersTab(
 
         MiuixSnackbarHost(
             hostState = snackbar,
+            tone = toastTone,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
