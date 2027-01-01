@@ -14,6 +14,7 @@ import com.piprapay.companionplus.data.PipraPayApi
 import com.piprapay.companionplus.data.QueuedSms
 import com.piprapay.companionplus.data.SmsIngest
 import com.piprapay.companionplus.data.appDataStore
+import com.piprapay.companionplus.data.urlNeedsDeviceNetwork
 import com.piprapay.companionplus.sync.SyncService
 import com.piprapay.companionplus.sync.WhitelistRefresher
 import com.piprapay.companionplus.ui.theme.ThemeMode
@@ -39,6 +40,7 @@ sealed interface UiState {
         val captureEnabled: Boolean,
         val serverLastOk: Long,   // epoch millis of last successful server contact (0 = never)
         val serverLastTry: Long,  // epoch millis of last server contact attempt (0 = never)
+        val serverFailKind: String, // "" | "device" | "server" — why the last contact failed
     ) : UiState
 }
 
@@ -67,6 +69,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 UiState.Paired(
                     s.serverUrl, s.deviceName, s.whitelist, s.adminName, s.adminEmail,
                     s.enabledSenders, s.captureEnabled, s.serverLastOk, s.serverLastTry,
+                    s.serverFailKind,
                 )
             else UiState.Unpaired
         }
@@ -172,10 +175,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val id = _sendersUi.value.eventId + 1
             _sendersUi.value = SendersUi(message = message, isError = isError, eventId = id)
         }
-        // Device has no network at all -> fail instantly with visible feedback
-        // instead of waiting for OkHttp to burn through its connect timeout.
-        if (!deviceHasNetwork()) {
+        // Device has no network AND the server isn't loopback -> fail instantly
+        // with visible feedback instead of waiting for OkHttp's connect timeout.
+        // A localhost server stays reachable even with Wi-Fi/data off, so it is
+        // always given a real attempt.
+        val url = store.serverUrl()
+        if (url != null && !deviceHasNetwork() && urlNeedsDeviceNetwork(url)) {
             AppLog.log("SENDERS", "refresh skipped — device offline", AppLog.LEVEL_ERROR)
+            store.recordServerContact(false, deviceOffline = true)
             result("No internet — can't reach the server", isError = true)
             return@launch
         }
@@ -214,12 +221,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val now = System.currentTimeMillis()
         if (!force && now - lastProbeAt < 30_000) return@launch
         lastProbeAt = now
-        if (!deviceHasNetwork()) {
-            store.recordServerContact(false)  // no interface at all -> offline, no HTTP needed
-            return@launch
-        }
         val url = store.serverUrl() ?: return@launch
         val token = store.token() ?: return@launch
+        // No network interface AND a non-loopback server -> certainly unreachable;
+        // skip the doomed HTTP call. Loopback (localhost) servers are always probed.
+        if (!deviceHasNetwork() && urlNeedsDeviceNetwork(url)) {
+            store.recordServerContact(false, deviceOffline = true)
+            return@launch
+        }
         val ok = runCatching { AppGraph.api.accountInformation(url, token) }.isSuccess
         store.recordServerContact(ok)
     }

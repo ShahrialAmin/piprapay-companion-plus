@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -39,6 +40,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -68,8 +70,8 @@ import com.piprapay.companionplus.ui.miuix.MiuixSectionLabel
 import com.piprapay.companionplus.ui.miuix.MiuixSegmented
 import com.piprapay.companionplus.ui.miuix.MiuixSwitch
 import com.piprapay.companionplus.ui.theme.CardShape
-import com.piprapay.companionplus.ui.theme.InnerShape
 import com.piprapay.companionplus.ui.theme.LocalMiuixExtras
+import com.piprapay.companionplus.ui.theme.StadiumShape
 import com.piprapay.companionplus.ui.theme.ThemeMode
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -175,6 +177,7 @@ fun SettingsTab(
                         ServerStatusDot(
                             paired.serverLastOk,
                             paired.serverLastTry,
+                            paired.serverFailKind,
                             onCheckNow = { viewModel.probeServerNow(force = true) },
                         )
                     },
@@ -326,7 +329,7 @@ fun SettingsTab(
  * checked, with a "Check now" action that forces an immediate probe.
  */
 @Composable
-private fun ServerStatusDot(lastOk: Long, lastTry: Long, onCheckNow: () -> Unit) {
+private fun ServerStatusDot(lastOk: Long, lastTry: Long, failKind: String, onCheckNow: () -> Unit) {
     val extras = LocalMiuixExtras.current
     val colors = MaterialTheme.colorScheme
     val reach = serverReachability(lastOk, lastTry)
@@ -341,9 +344,12 @@ private fun ServerStatusDot(lastOk: Long, lastTry: Long, onCheckNow: () -> Unit)
         ServerReachability.OFFLINE -> "Offline"
         ServerReachability.UNKNOWN -> "Not checked"
     }
+    // Specific: WHO is unreachable — the device (no network for this URL) or the server.
     val subLine = when (reach) {
         ServerReachability.ONLINE -> "Last checked ${formatAgo(lastOk)}"
-        ServerReachability.OFFLINE -> "Last checked ${formatAgo(lastTry)}"
+        ServerReachability.OFFLINE ->
+            if (failKind == "device") "No internet on this device · last check ${formatAgo(lastTry)}"
+            else "Server unreachable · last check ${formatAgo(lastTry)}"
         ServerReachability.UNKNOWN -> "Tap Check now to test the connection"
     }
     Box(
@@ -355,9 +361,10 @@ private fun ServerStatusDot(lastOk: Long, lastTry: Long, onCheckNow: () -> Unit)
     ) {
         Box(Modifier.size(12.dp).clip(CircleShape).background(dotColor))
         if (expanded) {
-            // MIUIX rich tooltip — same idiom as MessagePopover: inverse-surface
-            // card in CardShape, fade + scale pop-in, floats below the dot,
-            // auto-hides after 4 s, tap-outside dismisses. No Material widgets.
+            // MIUIX rich tooltip: same surface idiom as MiuixCard (theme surface +
+            // CardShape + soft shadow) so it stays consistent in light AND dark
+            // mode instead of inverting. Fade + scale pop-in, floats below the
+            // dot, auto-hides after 4 s, tap-outside dismisses. No Material widgets.
             val pop = remember { Animatable(0f) }
             LaunchedEffect(Unit) {
                 pop.animateTo(1f, tween(200))
@@ -370,14 +377,16 @@ private fun ServerStatusDot(lastOk: Long, lastTry: Long, onCheckNow: () -> Unit)
             ) {
                 Column(
                     Modifier
+                        .widthIn(max = 300.dp)
                         .graphicsLayer {
                             alpha = pop.value
                             val s = 0.92f + 0.08f * pop.value
                             scaleX = s
                             scaleY = s
                         }
+                        .shadow(8.dp, CardShape, clip = false, ambientColor = extras.cardShadow, spotColor = extras.cardShadow)
                         .clip(CardShape)
-                        .background(colors.inverseSurface)
+                        .background(colors.surface)
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -387,30 +396,37 @@ private fun ServerStatusDot(lastOk: Long, lastTry: Long, onCheckNow: () -> Unit)
                             statusWord,
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = colors.inverseOnSurface,
+                            color = colors.onSurface,
                         )
                     }
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             subLine,
                             style = MaterialTheme.typography.bodySmall,
-                            color = colors.inverseOnSurface.copy(alpha = 0.72f),
+                            color = colors.onSurfaceVariant,
+                            maxLines = 2,
+                            modifier = Modifier.weight(1f),
                         )
                         Spacer(Modifier.width(12.dp))
-                        Text(
-                            "Check now",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.inversePrimary,
-                            modifier = Modifier
-                                .clip(InnerShape)
+                        // A real filled button — not plain text.
+                        Box(
+                            Modifier
+                                .clip(StadiumShape)
+                                .background(colors.primary)
                                 .clickable {
                                     expanded = false
                                     onCheckNow()
                                 }
-                                .padding(horizontal = 8.dp, vertical = 3.dp),
-                        )
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                "Check now",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.onPrimary,
+                            )
+                        }
                     }
                 }
             }

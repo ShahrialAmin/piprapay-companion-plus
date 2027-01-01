@@ -1,5 +1,6 @@
 package com.piprapay.companionplus.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -70,6 +71,8 @@ fun SimulateScreen(viewModel: MainViewModel, onClose: () -> Unit, modifier: Modi
     val extras = LocalMiuixExtras.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val paired = state as? UiState.Paired ?: return
+    // System back / gesture closes this screen instead of leaving the app.
+    BackHandler { onClose() }
     val scope = rememberCoroutineScope()
 
     // The generated sample is a bKash message, so default to bKash when the

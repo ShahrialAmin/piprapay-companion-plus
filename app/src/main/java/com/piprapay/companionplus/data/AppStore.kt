@@ -29,6 +29,7 @@ data class StoredState(
     val themeMode: String,             // AUTO / AMOLED / LIGHT
     val serverLastOk: Long,            // epoch millis of last successful server contact (0 = never)
     val serverLastTry: Long,           // epoch millis of last server contact attempt (0 = never)
+    val serverFailKind: String,        // "" = last attempt ok, "device" = no network for it, "server" = server unreachable
 )
 
 class AppStore(
@@ -48,6 +49,7 @@ class AppStore(
             themeMode = p[THEME_MODE] ?: "AUTO",
             serverLastOk = p[SERVER_LAST_OK] ?: 0L,
             serverLastTry = p[SERVER_LAST_TRY] ?: 0L,
+            serverFailKind = p[SERVER_FAIL_KIND] ?: "",
         )
     }
 
@@ -100,13 +102,19 @@ class AppStore(
 
     /**
      * Records a server contact attempt. [success] also refreshes the "last OK"
-     * timestamp, so [serverReachability] can tell Online from Offline.
+     * timestamp, so [serverReachability] can tell Online from Offline. On failure
+     * [deviceOffline] distinguishes "no network for this URL" from "server down".
      */
-    suspend fun recordServerContact(success: Boolean) {
+    suspend fun recordServerContact(success: Boolean, deviceOffline: Boolean = false) {
         val now = System.currentTimeMillis()
         store.edit { p ->
             p[SERVER_LAST_TRY] = now
-            if (success) p[SERVER_LAST_OK] = now
+            if (success) {
+                p[SERVER_LAST_OK] = now
+                p[SERVER_FAIL_KIND] = ""
+            } else {
+                p[SERVER_FAIL_KIND] = if (deviceOffline) "device" else "server"
+            }
         }
     }
 
@@ -124,5 +132,6 @@ class AppStore(
         private val THEME_MODE = stringPreferencesKey("theme_mode")
         private val SERVER_LAST_OK = longPreferencesKey("server_last_ok")
         private val SERVER_LAST_TRY = longPreferencesKey("server_last_try")
+        private val SERVER_FAIL_KIND = stringPreferencesKey("server_fail_kind")
     }
 }
