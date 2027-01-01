@@ -227,10 +227,11 @@ private fun CameraQrPreview(onDecoded: (String) -> Unit, modifier: Modifier = Mo
     val density = LocalDensity.current
     val previewView = remember {
         PreviewView(context).apply {
-            // TextureView clips reliably (Compose clip() does not reach AndroidViews),
-            // FILL_CENTER lets the feed cover the view (no letterbox mismatch with the
-            // frame), and the rounded outline matches the scanner card's DialogShape.
-            implementationMode = PreviewView.ImplementationMode.TEXTURE_VIEW
+            // COMPATIBLE mode renders via TextureView, which clips reliably (Compose
+            // clip() does not reach AndroidViews); FILL_CENTER lets the feed cover the
+            // view (no letterbox mismatch with the frame), and the rounded outline
+            // matches the scanner card's DialogShape.
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
             scaleType = PreviewView.ScaleType.FILL_CENTER
             clipToOutline = true
             val radiusPx = with(density) { 28.dp.toPx() }
