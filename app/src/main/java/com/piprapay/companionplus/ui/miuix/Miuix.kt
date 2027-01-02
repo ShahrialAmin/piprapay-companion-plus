@@ -1154,7 +1154,7 @@ fun MiuixSnackbarHost(
                 contentColor = colors.onSurface,
             ) {
                 Row(
-                    Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                    Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     MiuixIcon(icon, null, Modifier.size(16.dp), tint = fg, filled = true)

@@ -1,5 +1,8 @@
 package com.piprapay.companionplus.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -10,6 +13,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +40,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -181,9 +188,14 @@ fun MessagePopover(
                         "SIM",
                         if (sms.simSlot.isBlank() || sms.simSlot == "0") "—" else "SIM ${sms.simSlot}",
                     )
-                    PopoverRow(MiuixIcons.Symbol.Send, "Sender", sms.sender)
-                    sms.trxId?.let { PopoverRow(MiuixIcons.Symbol.Tags, "TrxID", it) }
-                    sms.payerNumber?.let { PopoverRow(MiuixIcons.Symbol.Profile, "From", it) }
+                    // Sender / TrxID / From rows are long-press copyable (hint icon at the end).
+                    PopoverRow(MiuixIcons.Symbol.Send, "Sender", sms.sender, copyable = true)
+                    sms.trxId?.let {
+                        PopoverRow(MiuixIcons.Symbol.Tags, "TrxID", it, copyable = true)
+                    }
+                    sms.payerNumber?.let {
+                        PopoverRow(MiuixIcons.Symbol.Profile, "From", it, copyable = true)
+                    }
 
                     Spacer(Modifier.height(18.dp))
                     MiuixButton(
@@ -202,25 +214,65 @@ fun MessagePopover(
 }
 
 @Composable
-private fun PopoverRow(icon: VariableSymbol, label: String, value: String) {
+private fun PopoverRow(
+    icon: VariableSymbol,
+    label: String,
+    value: String,
+    copyable: Boolean = false,
+) {
+    val colors = MaterialTheme.colorScheme
+    val extras = LocalMiuixExtras.current
+    var flashed by remember { mutableStateOf(false) }
+    val clipboard = LocalContext.current.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(flashed) {
+        if (flashed) {
+            delay(1300)
+            flashed = false
+        }
+    }
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        Modifier
+            .fillMaxWidth()
+            .then(
+                if (copyable) {
+                    // Hold the row: the value goes straight to the clipboard.
+                    Modifier.combinedClickable(onLongClick = {
+                        clipboard.setPrimaryClip(ClipData.newPlainText(label, value))
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        flashed = true
+                    })
+                } else {
+                    Modifier
+                },
+            )
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MiuixIcon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+        MiuixIcon(icon, null, Modifier.size(18.dp), tint = colors.primary)
         Spacer(Modifier.width(12.dp))
         Text(
             label,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = colors.onSurfaceVariant,
             modifier = Modifier.width(52.dp),
         )
         Spacer(Modifier.width(6.dp))
         Text(
             value,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = colors.onSurface,
             modifier = Modifier.weight(1f),
         )
+        if (copyable) {
+            Spacer(Modifier.width(8.dp))
+            // Long-press hint — flips to a green check right after copying.
+            MiuixIcon(
+                if (flashed) MiuixIcons.Symbol.Ok else MiuixIcons.Symbol.Copy,
+                null,
+                Modifier.size(15.dp),
+                tint = if (flashed) extras.success else colors.onSurfaceVariant,
+            )
+        }
     }
 }
