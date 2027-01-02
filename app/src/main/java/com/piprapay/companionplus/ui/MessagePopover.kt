@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalIndication
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -237,11 +238,18 @@ private fun PopoverRow(
             .then(
                 if (copyable) {
                     // Hold the row: the value goes straight to the clipboard.
-                    Modifier.combinedClickable(onLongClick = {
-                        clipboard.setPrimaryClip(ClipData.newPlainText(label, value))
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        flashed = true
-                    })
+                    // (This Compose version wants interactionSource/indication/onClick
+                    // passed explicitly — same pattern the scrim/card clicks use.)
+                    Modifier.combinedClickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = LocalIndication.current,
+                        onClick = null,
+                        onLongClick = {
+                            clipboard.setPrimaryClip(ClipData.newPlainText(label, value))
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            flashed = true
+                        },
+                    )
                 } else {
                     Modifier
                 },
