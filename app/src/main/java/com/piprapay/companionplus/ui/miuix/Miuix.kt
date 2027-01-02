@@ -1123,36 +1123,38 @@ fun MiuixSnackbarHost(
         }
         val swipeThresholdPx = with(density) { 48.dp.toPx() }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            val drag = remember { mutableStateOf(Offset.Zero) }
             Snackbar(
+                // The WHOLE pill — background included — slides with the finger.
+                // Gestures + translation live on the Snackbar itself; on the inner
+                // Row only the text slid out of a static background.
+                modifier = Modifier
+                    .graphicsLayer {
+                        translationX = drag.value.x
+                        translationY = drag.value.y
+                    }
+                    .pointerInput(Unit) {
+                        detectDragGestures(
+                            onDrag = { change, amount ->
+                                change.consume()
+                                drag.value += amount
+                            },
+                            onDragEnd = {
+                                val d = drag.value
+                                if (abs(d.x) > swipeThresholdPx || abs(d.y) > swipeThresholdPx) {
+                                    hostState.currentSnackbarData?.dismiss()
+                                }
+                                drag.value = Offset.Zero  // snap home; exit anim plays from there
+                            },
+                            onDragCancel = { drag.value = Offset.Zero },
+                        )
+                    },
                 shape = StadiumShape,
                 containerColor = colors.surface,
                 contentColor = colors.onSurface,
             ) {
-                val drag = remember { mutableStateOf(Offset.Zero) }
                 Row(
-                    Modifier
-                        .graphicsLayer {
-                            translationX = drag.value.x
-                            translationY = drag.value.y
-                        }
-                        .pointerInput(Unit) {
-                            detectDragGestures(
-                                onDrag = { change, amount ->
-                                    change.consume()
-                                    drag.value += amount
-                                },
-                                onDragEnd = {
-                                    val d = drag.value
-                                    if (abs(d.x) > swipeThresholdPx || abs(d.y) > swipeThresholdPx) {
-                                        hostState.currentSnackbarData?.dismiss()
-                                    } else {
-                                        drag.value = Offset.Zero  // too short — snap back
-                                    }
-                                },
-                                onDragCancel = { drag.value = Offset.Zero },
-                            )
-                        }
-                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                    Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     MiuixIcon(icon, null, Modifier.size(16.dp), tint = fg, filled = true)

@@ -13,30 +13,52 @@ import com.piprapay.companionplus.data.AppLog
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
+/**
+ * Pure dedupe key: sender + body, deliberately WITHOUT the timestamp — the two
+ * capture paths see different timestamps for the same SMS (broadcast
+ * `timestampMillis` vs the inbox provider's stored date), and a timestamp in
+ * the key queues the same payment twice. TrxID-level dedupe in [SmsIngest.store]
+ * covers near-identical bodies. Unit tested in DuplicateCaptureTest.
+ */
+fun contentHash(sender: String, message: String): String =
+    MessageDigest.getInstance("SHA-256")
+        .digest("$sender|$message".encodeToByteArray())
+        .joinToString("") { "%02x".format(it) }
+
 /** Single ingest point for both capture paths (broadcast receiver + inbox observer). */
 object SmsIngest {
 
-    suspend fun store(context: Context, sender: String, message: String, timestamp: Long, simSlot: String) {
-        if (message.isBlank()) return
+    /**
+     * Queues one captured SMS. Returns true only when a NEW row was inserted —
+     * duplicate captures (same content or same TrxID) return false.
+     */
+    suspend fun store(context: Context, sender: String, message: String, timestamp: Long, simSlot: String): Boolean {
+        if (message.isBlank()) return false
         val graph = AppGraph
-        if (!graph.store.captureEnabled()) return  // SMS reading master switch off
-        val whitelist = graph.store.whitelist() ?: return  // not paired yet
+        if (!graph.store.captureEnabled()) return false  // SMS reading master switch off
+        val whitelist = graph.store.whitelist() ?: return false  // not paired yet
         val key = SenderAlias.normalize(sender, whitelist)
         // Security: capture ONLY messages whose sender is in the server whitelist.
         // Anything else (personal SMS, OTPs, promotions) never enters the app.
         if (whitelist.none { it.lowercase() == key }) {
             AppLog.log("CAPTURE", "skipped non-whitelisted sender: $sender", AppLog.LEVEL_INFO)
-            return
+            return false
         }
         val enabled = graph.store.enabledSenders()
-        if (enabled != null && key !in enabled) return  // user disabled this sender
-        val hash = MessageDigest.getInstance("SHA-256")
-            .digest("$sender|$message|$timestamp".encodeToByteArray())
-            .joinToString("") { "%02x".format(it) }
+        if (enabled != null && key !in enabled) return false  // user disabled this sender
         val parsed = SmsParser.parse(message)
-        val inserted = graph.database.smsDao().insert(
+        val dao = graph.database.smsDao()
+        // TrxID dedupe: the same payment reaching us via both capture paths (or a
+        // carrier redelivery / inbox rescan) carries ONE TrxID — keep exactly one
+        // row regardless of timestamp or encoding differences.
+        val trx = parsed.trxId
+        if (!trx.isNullOrBlank() && dao.existsByTrxId(trx)) {
+            AppLog.log("CAPTURE", "skipped duplicate TrxID $trx from $sender", AppLog.LEVEL_INFO)
+            return false
+        }
+        val inserted = dao.insert(
             QueuedSms(
-                contentHash = hash,
+                contentHash = contentHash(sender, message),
                 sender = sender,
                 message = message,
                 simSlot = simSlot,
@@ -46,10 +68,14 @@ object SmsIngest {
                 trxId = parsed.trxId,
             )
         )
-        if (inserted != -1L) {
-            AppLog.log("CAPTURE", "queued #$inserted from $sender", AppLog.LEVEL_OK)
-            enqueueUpload(context)
+        if (inserted == -1L) {
+            // Unique contentHash index caught an identical body — second copy lost.
+            AppLog.log("CAPTURE", "skipped duplicate content from $sender", AppLog.LEVEL_INFO)
+            return false
         }
+        AppLog.log("CAPTURE", "queued #$inserted from $sender", AppLog.LEVEL_OK)
+        enqueueUpload(context)
+        return true
     }
 
     /**

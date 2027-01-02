@@ -133,10 +133,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun simulatePayment(sender: String, message: String): String? {
         val context = getApplication<Application>()
         return try {
-            SmsIngest.store(context, sender, message, System.currentTimeMillis(), "1")
-            SmsIngest.enqueueUpload(context)
-            AppLog.log("SIMULATE", "test payment queued from $sender", AppLog.LEVEL_OK)
-            "Queued — check Messages"
+            val queued = SmsIngest.store(context, sender, message, System.currentTimeMillis(), "1")
+            if (queued) {
+                SmsIngest.enqueueUpload(context)
+                AppLog.log("SIMULATE", "test payment queued from $sender", AppLog.LEVEL_OK)
+                "Queued — check Messages"
+            } else {
+                AppLog.log("SIMULATE", "not queued — duplicate SMS or capture switch off ($sender)", AppLog.LEVEL_ERROR)
+                "Not queued — duplicate SMS or the capture switch is off"
+            }
         } catch (e: Exception) {
             AppLog.log("SIMULATE", "failed: ${e.message}", AppLog.LEVEL_ERROR)
             "Failed: ${e.message}"

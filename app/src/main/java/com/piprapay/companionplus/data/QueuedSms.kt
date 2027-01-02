@@ -39,6 +39,13 @@ interface SmsDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(sms: QueuedSms): Long
 
+    /**
+     * TrxID-level dedupe: one row per payment even when the capture paths
+     * disagree on timestamp or body encoding. Empty TrxIDs never match.
+     */
+    @Query("SELECT EXISTS(SELECT 1 FROM sms_queue WHERE trxId = :trxId AND trxId <> '')")
+    suspend fun existsByTrxId(trxId: String): Boolean
+
     @Query("SELECT * FROM sms_queue WHERE status = 'pending' ORDER BY timestamp ASC LIMIT 1")
     suspend fun nextPending(): QueuedSms?
 
