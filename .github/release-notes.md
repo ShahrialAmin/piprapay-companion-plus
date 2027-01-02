@@ -1,4 +1,4 @@
-# PipraPay Companion+ v0.14.0
+# PipraPay Companion+ v0.14.1
 
 Android companion app for **PipraPay** that reads merchant payment SMS on the phone that holds the merchant SIM and sends them to your PipraPay server automatically.
 
@@ -14,17 +14,13 @@ Android companion app for **PipraPay** that reads merchant payment SMS on the ph
 - **MIUIX-style design.** Clean HyperOS look with light and true-black AMOLED dark themes, animated tabs, status filters, a message popover, and status tooltips and toasts that stay theme-consistent in both modes.
 - **Built-in tools.** A 500-entry logger for support, and Simulate Payment to test your server end with a valid test SMS.
 
-## Changelog (v0.14.0)
+## Changelog (v0.14.1)
 
-- **Offline awareness.** Reachability is tracked from sync ticks, uploads and a live connectivity monitor — the status dot on the Server row (green/red/grey; tap for a tooltip with last-checked age and "Check now") updates the moment Wi-Fi drops. A red "Server offline" or "No internet" pill appears on Home; an amber "No internet" pill shows when only the phone lost internet. The foreground notification now says "No internet — payments are queued" or "Server unreachable — payments are queued" instead of pretending all is well. Loopback (localhost) servers are always really probed, so they stay online even with mobile internet off.
-- **Whitelist auto-refresh.** The 5-minute sync tick re-fetches the sender whitelist, so admin edits on the server reach the phone without a manual refresh. User toggles are preserved, removed senders drop out, and newly added senders default to ON.
-- **Visible refresh feedback.** Senders-tab refresh now shows a MIUIX toast on success ("Whitelist updated from server") or failure ("No internet — can't reach the server") — failures are no longer silent.
-- **MIUIX toasts.** Compact centered pills with a status icon (green check, red alert) — swipe down/left/right/up to dismiss; they stay above the keyboard and the nav bar.
-- **MIUIX status tooltip.** Rounded card (theme surface, consistent in light and dark) with the status, "last checked" age and a "Check now" immediate probe.
-- **Scanner refresh.** Dimmed scrim around the scan window, white corner brackets, rounded camera preview, and QR analysis cropped to the frame — codes only decode inside the brackets.
-- **System back works.** Logger, Simulate payment and the message popover close with the phone's back gesture/button instead of exiting the app.
-- **Debug builds side-by-side.** The debug APK ships with its own package (`com.piprapay.companionplus.debug`) and label ("PipraPay Companion+ (Debug)") — install it next to the stable release without a conflict.
-- **Version bump.** 0.13.0 (versionCode 14) → 0.14.0 (versionCode 15).
+- **Fixed duplicate payment capture.** The two capture paths (SMS broadcast + inbox observer) see the same SMS with different timestamps, and the old dedupe key included the timestamp — so one payment could be queued twice, and "Retry" then uploaded both copies. Now the content hash ignores the timestamp AND a TrxID-level dedupe keeps exactly one row per payment, regardless of timestamp or encoding differences. The server's Duplicate (Code 103) mapping stays as the last safety net. Covered by four new unit-test scenarios.
+- **Toast slides as a whole pill.** The swipe gesture used to move only the text inside a static background; now the entire toast (background included) follows the finger in any direction and dismisses past ~48dp.
+- **Toast padding.** The pill now carries 16dp horizontal padding, matching every other component's padding language. (Builds before v0.14.0 had none.)
+- **Hold-to-copy in the message popover.** Long-press the Sender, TrxID or From row to copy that value straight to the clipboard — with haptic feedback and a green-check confirmation. A subtle copy icon on each row makes the gesture discoverable.
+- **Version bump.** 0.14.0 (versionCode 15) → 0.14.1 (versionCode 16).
 
 ## Why was this app made?
 
@@ -51,8 +47,8 @@ PipraPay Companion+ closes that gap. It turns the merchant phone into a small, d
 
 | File | What it is | Use it for |
 |---|---|---|
-| `PipraPay-CompanionPlus-v0.14.0.apk` | Release build (minified, optimized, stable signature) | Daily use. Smaller and faster. |
-| `PipraPay-CompanionPlus-v0.14.0-debug.apk` | Debug build (package `com.piprapay.companionplus.debug`) | Testing and reporting bugs. Installs beside the release app. |
+| `PipraPay-CompanionPlus-v0.14.1.apk` | Release build (minified, optimized, stable signature) | Daily use. Smaller and faster. |
+| `PipraPay-CompanionPlus-v0.14.1-debug.apk` | Debug build (package `com.piprapay.companionplus.debug`) | Testing and reporting bugs. Installs beside the release app. |
 
 `SHA256SUMS.txt` contains the checksum of both files.
 
@@ -65,7 +61,7 @@ PipraPay Companion+ closes that gap. It turns the merchant phone into a small, d
 
 ## Build details
 
-- Version: 0.14.0 (versionCode 15)
+- Version: 0.14.1 (versionCode 16)
 - Package: `com.piprapay.companionplus` (debug: `com.piprapay.companionplus.debug`)
 - Built with GitHub Actions on JDK 17 and Android SDK 37.2
 
